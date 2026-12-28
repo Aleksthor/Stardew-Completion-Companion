@@ -157,7 +157,7 @@
     <Grid>
         <!-- The scenery, with petals or snow in front of it and the page on top. -->
         <Image x:Name="Scene" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
-               RenderOptions.BitmapScalingMode="HighQuality"
+               RenderOptions.BitmapScalingMode="HighQuality" CacheMode="BitmapCache"
                Source="{Binding Tracker.OpenPage.Title, Mode=OneWay, Converter={StaticResource SceneOf}}" />
         <local:DriftingBits Page="{Binding Tracker.OpenPage.Title, Mode=OneWay}" />
         <local:JunimoStrip x:Name="Junimos" VerticalAlignment="Bottom" Margin="24,0,24,6"

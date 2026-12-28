@@ -13,14 +13,14 @@ public sealed class JunimoStrip : FrameworkElement
 {
     private const double SpriteSize = JunimoLook.Size * 3;
     private const double HopHeight = 22;
-    private const int HopTicks = 10;
-    private const double WalkSpeed = 1.6;
+    private const int HopTicks = 7;
+    private const double WalkSpeed = 2.6;
 
     /// <summary>How many things are done. The Junimos hop when it goes up.</summary>
     public static readonly DependencyProperty DoneProperty = DependencyProperty.Register(
         nameof(Done), typeof(int), typeof(JunimoStrip), new FrameworkPropertyMetadata(0, OnDoneChanged));
 
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(66) };
     private readonly Random _random = new();
     private List<Junimo> _junimos = [];
     private int _tick;
@@ -44,7 +44,7 @@ public sealed class JunimoStrip : FrameworkElement
     public void Show(IReadOnlyList<JunimoLook> looks)
     {
         // Spread them out by share of the width, because the strip has no size yet when the window opens.
-        _junimos = looks.Select((look, i) => new Junimo(look) { Place = (i + 0.5) / looks.Count, Rest = _random.Next(20, 200) }).ToList();
+        _junimos = looks.Select((look, i) => new Junimo(look) { Place = (i + 0.5) / looks.Count, Rest = _random.Next(10, 120) }).ToList();
         KeepInside();
     }
 
@@ -53,7 +53,7 @@ public sealed class JunimoStrip : FrameworkElement
         foreach (var junimo in _junimos)
         {
             var frames = junimo.IsWalking ? junimo.Look.Walking : junimo.Look.Standing;
-            var frame = frames[(_tick / (junimo.IsWalking ? 3 : 8) + junimo.Offset) % frames.Length];
+            var frame = frames[(_tick / (junimo.IsWalking ? 2 : 5) + junimo.Offset) % frames.Length];
             var area = AreaOf(junimo);
 
             if (junimo.FacesLeft)
@@ -81,7 +81,7 @@ public sealed class JunimoStrip : FrameworkElement
         // One after the other, like a wave.
         var delay = 0;
         foreach (var junimo in ((JunimoStrip)strip)._junimos.OrderBy(junimo => junimo.X))
-            junimo.Hop = HopTicks + 2 * delay++;
+            junimo.Hop = HopTicks + delay++;
     }
 
     private Rect AreaOf(Junimo junimo)
@@ -106,7 +106,8 @@ public sealed class JunimoStrip : FrameworkElement
 
     private void Update()
     {
-        if (Window.GetWindow(this)?.WindowState == WindowState.Minimized)
+        // Hold still while another window is in use, to leave the computer's power to the game.
+        if (Window.GetWindow(this) is not { IsActive: true })
             return;
 
         _tick++;
@@ -123,7 +124,7 @@ public sealed class JunimoStrip : FrameworkElement
                 junimo.X += step;
                 junimo.Place = junimo.X / room;
                 if (!junimo.IsWalking)
-                    junimo.Rest = _random.Next(50, 260);
+                    junimo.Rest = _random.Next(30, 160);
             }
             else if (--junimo.Rest <= 0)
             {

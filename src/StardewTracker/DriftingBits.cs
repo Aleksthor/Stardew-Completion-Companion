@@ -21,7 +21,7 @@ public sealed class DriftingBits : FrameworkElement
     private static readonly (int X, int Y)[] Dot = [(0, 0)];
     private static readonly (int X, int Y)[] Flake = [(0, 0), (1, 0), (0, 1), (1, 1)];
 
-    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(66) };
     private readonly Random _random = new();
     private readonly List<Bit> _bits = [];
     private Look _look = LookOf("");
@@ -78,12 +78,13 @@ public sealed class DriftingBits : FrameworkElement
 
     private void Drift()
     {
-        if (Window.GetWindow(this)?.WindowState == WindowState.Minimized)
+        // Hold still while another window is in use, to leave the computer's power to the game.
+        if (Window.GetWindow(this) is not { IsActive: true })
             return;
 
         foreach (var bit in _bits)
         {
-            bit.Age += 0.04 * bit.Speed;
+            bit.Age += 0.065 * bit.Speed;
             bit.X += _look.Wind * bit.Speed;
             bit.Y += _look.Fall * bit.Speed;
             if (bit.Y > ActualHeight)
@@ -97,13 +98,13 @@ public sealed class DriftingBits : FrameworkElement
 
     private static Look LookOf(string page) => page switch
     {
-        "Spring" => new Look(Petal, 34, Fall: 0.9, Wind: 0.5, Sway: 14, Colors("#FFC2DA", "#FFE3EE", "#FF9DC0")),
-        "Summer" => new Look(Dot, 30, Fall: 0.25, Wind: 0.5, Sway: 18, Colors("#FFF6C8", "#FFFFFF", "#FFE27A")),
-        "Fall" => new Look(Leaf, 26, Fall: 1.1, Wind: 0.7, Sway: 20, Colors("#F4814E", "#FFBE74", "#C9583F")),
-        "Winter" => new Look(Flake, 60, Fall: 1.0, Wind: 0.2, Sway: 10, Colors("#FFFFFF", "#FFFFFF", "#E3EBFF")),
+        "Spring" => new Look(Petal, 34, Fall: 1.4, Wind: 0.8, Sway: 14, Colors("#FFC2DA", "#FFE3EE", "#FF9DC0")),
+        "Summer" => new Look(Dot, 30, Fall: 0.4, Wind: 0.8, Sway: 18, Colors("#FFF6C8", "#FFFFFF", "#FFE27A")),
+        "Fall" => new Look(Leaf, 26, Fall: 1.8, Wind: 1.1, Sway: 20, Colors("#F4814E", "#FFBE74", "#C9583F")),
+        "Winter" => new Look(Flake, 60, Fall: 1.6, Wind: 0.3, Sway: 10, Colors("#FFFFFF", "#FFFFFF", "#E3EBFF")),
         "Mining" => new Look(Dot, 40, Fall: 0, Wind: 0, Sway: 4, Colors("#FFD3E6", "#D2F1FF", "#E3D3FF")),
         "Artifacts" => new Look(Dot, 30, Fall: 0, Wind: 0, Sway: 4, Colors("#FFFFFF", "#FFF0D0")),
-        _ => new Look(Flake, 34, Fall: 0, Wind: 0.1, Sway: 26, Colors("#FFF7B0", "#FFE48A")),
+        _ => new Look(Flake, 34, Fall: 0, Wind: 0.2, Sway: 26, Colors("#FFF7B0", "#FFE48A")),
     };
 
     private static Brush[] Colors(params string[] colors) => [.. colors.Select(color =>

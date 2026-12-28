@@ -48,6 +48,7 @@ jobs:
               [c for c in win.descendants(control_type=kind) if c.window_text() == name][nth].click_input(); time.sleep(0.9)
           def shot(name): ImageGrab.grab().save(f"shots/{name}.png")
           import ctypes
+          from PIL import Image
           from ctypes import wintypes
           class DM(ctypes.Structure):
               _fields_ = [("n", wintypes.WCHAR*32), ("sv", wintypes.WORD), ("dv", wintypes.WORD), ("size", wintypes.WORD), ("ex", wintypes.WORD), ("fields", wintypes.DWORD), ("u", ctypes.c_byte*16), ("c", ctypes.c_short*5), ("fn", wintypes.WCHAR*32), ("lp", wintypes.WORD), ("bpp", wintypes.DWORD), ("w", wintypes.DWORD), ("h", wintypes.DWORD), ("flags", wintypes.DWORD), ("freq", wintypes.DWORD), ("rest", wintypes.DWORD*8)]
@@ -65,7 +66,12 @@ jobs:
           print("ANIMATION", ctypes.windll.user32.SystemParametersInfoW(0x1043, 0, ctypes.c_void_p(1), 0), flush=True)
           start(); win.maximize(); time.sleep(1); shot("1-no-game")
           click("RadioButton", "Farming"); [c for c in win.descendants(control_type="Button") if c.window_text() == "Cherry"][0].click_input()
-          for i in range(4): shot(f"2-done-{i}")
+          t0 = time.time(); grabs = []
+          for i in range(16): grabs.append((time.time() - t0, ImageGrab.grab())); time.sleep(.04)
+          print("TIMES", [round(t, 2) for t, _ in grabs], flush=True)
+          tall = Image.new("RGB", (1920, 16 * 90))
+          for i, (_, g) in enumerate(grabs): tall.paste(g.crop((0, 940, 1920, 1030)), (0, i * 90))
+          tall.save("shots/hop.png"); grabs[0][1].save("shots/2-first.png"); shot("2-done")
           print("CPU", app.cpu_usage(interval=6), os.cpu_count(), flush=True)
           click("RadioButton", "Winter"); click("RadioButton", "Fishing"); shot("3-winter")
           app.kill()
@@ -74,8 +80,6 @@ jobs:
           from PIL import Image
           Image.linear_gradient("L").resize((4000, 1500)).convert("RGB").save(data / "scenery" / "Spring", "JPEG")
           start(); win.maximize(); time.sleep(1); shot("4-game-and-own-picture")
-          for n in ("Fall", "Any season"): click("RadioButton", n); shot("5-" + n.replace(" ", "-"))
-          click("Button", "Rename"); shot("6-rename")
           app.kill()
       - name: Print the pictures
         if: always()
