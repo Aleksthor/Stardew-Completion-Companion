@@ -1,0 +1,39 @@
+using System.Text.Json.Serialization;
+
+namespace StardewTracker.Core;
+
+public enum Season { Spring, Summer, Fall, Winter }
+
+/// <summary>The tabs inside each season, in the order they are shown.</summary>
+public enum Category { Fishing, Farming, Mining, Foraging, Other }
+
+/// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
+public sealed record GameItem
+{
+    public required string Name { get; init; }
+
+    public required Category Category { get; init; }
+
+    /// <summary>The seasons you can get it in. Empty means it isn't tied to a season.</summary>
+    public IReadOnlyList<Season> Seasons { get; init; } = [];
+
+    /// <summary>Where, when and how to get it.</summary>
+    public string How { get; init; } = "";
+
+    /// <summary>Every place that needs this item.</summary>
+    public required IReadOnlyList<Need> Needs { get; init; }
+}
+
+/// <summary>One place an item is needed, such as a bundle in the Community Center.</summary>
+public sealed record Need
+{
+    /// <summary>The heading it is listed under, such as "Community Center".</summary>
+    [JsonPropertyName("for")]
+    public required string Place { get; init; }
+
+    /// <summary>The part of that place, such as "River Fish Bundle". Can be empty.</summary>
+    public string Part { get; init; } = "";
+
+    /// <summary>How many or what quality, such as "5 gold quality". Can be empty.</summary>
+    public string Note { get; init; } = "";
+}
