@@ -7,12 +7,12 @@ public sealed class Tracker : INotifyPropertyChanged
 {
     public const string AnySeason = "Any season";
 
-    private static readonly Category[] YearRoundCategories = [Category.Mining, Category.Artifacts];
+    private static readonly Category[] SeasonalCategories = [Category.Fishing, Category.Farming, Category.Foraging];
+    private static readonly Category[] OtherCategories = [Category.Animals, Category.ArtisanGoods, Category.Other];
 
     private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
     private readonly ILookup<(string Place, string Part), Goal> _parts;
-    private Category _category = Category.Fishing;
     private string _saveError = "";
 
     public Tracker(IReadOnlyList<GameItem> items, SaveSlot save)
@@ -44,10 +44,12 @@ public sealed class Tracker : INotifyPropertyChanged
         Pages =
         [
             .. Enum.GetValues<Season>().Select(season =>
-                BuildPage(season.ToString(), goal => IsSeasonal(goal) && goal.Item.Seasons.Contains(season))),
-            BuildPage(AnySeason, goal => IsSeasonal(goal) && goal.Item.Seasons.Count == 0),
-            .. YearRoundCategories.Select(category =>
-                BuildPage(category.ToString(), goal => goal.Item.Category == category)),
+                BuildPage(season.ToString(), SeasonalCategories,
+                    item => item.Seasons.Count == 0 || item.Seasons.Contains(season))),
+            BuildPage(AnySeason, SeasonalCategories, item => item.Seasons.Count == 0),
+            BuildPage("Mining", [Category.Mining]),
+            BuildPage("Artifacts", [Category.Artifacts]),
+            BuildPage("Other", OtherCategories),
         ];
 
         foreach (var page in Pages)
@@ -55,7 +57,7 @@ public sealed class Tracker : INotifyPropertyChanged
             page.Opened += () => Open(page);
             foreach (var tab in page.Categories)
                 tab.Opened += () => OpenCategory(tab.Category);
-            page.ShowCategory(_category);
+            page.ShowCategory(Category.Fishing);
         }
 
         OpenPage = Pages[0];
@@ -88,16 +90,19 @@ public sealed class Tracker : INotifyPropertyChanged
     /// <summary>Opens the same tabs that are open in another tracker.</summary>
     public void OpenSameTabsAs(Tracker other)
     {
-        OpenCategory(other._category);
+        foreach (var (page, otherPage) in Pages.Zip(other.Pages))
+        {
+            if (otherPage.OpenCategory is { } tab)
+                page.ShowCategory(tab.Category);
+        }
+
         Open(Pages.First(page => page.Title == other.OpenPage.Title));
     }
 
-    private static bool IsSeasonal(Goal goal) => !YearRoundCategories.Contains(goal.Item.Category);
-
-    private Page BuildPage(string title, Func<Goal, bool> belongs)
+    private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
     {
         var categories = _goals
-            .Where(belongs)
+            .Where(goal => shown.Contains(goal.Item.Category) && (belongs is null || belongs(goal.Item)))
             .GroupBy(goal => goal.Item.Category)
             .OrderBy(group => group.Key)
             .Select(group => new CategoryTab(group.Key, BuildPlaces(group)))
@@ -139,10 +144,9 @@ public sealed class Tracker : INotifyPropertyChanged
         Notify(nameof(OpenPage));
     }
 
-    /// <summary>Opens a category on every page, so it is still open after switching season.</summary>
+    /// <summary>Opens a category on every page that has it, so it is still open after switching season.</summary>
     private void OpenCategory(Category category)
     {
-        _category = category;
         foreach (var page in Pages)
             page.ShowCategory(category);
     }

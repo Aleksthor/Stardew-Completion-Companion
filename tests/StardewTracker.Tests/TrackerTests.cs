@@ -19,6 +19,7 @@ public sealed class TrackerTests : IDisposable
         Item("Parsnip", Category.Farming, [Season.Spring], new Need { Place = "Crops", Count = 15 }),
         Item("Yam", Category.Farming, [Season.Fall], new Need { Place = "Crops", Count = 15 }),
         Item("Hay", Category.Farming, [], new Need { Place = "Crops" }),
+        Item("Clay", Category.Other, [], new Need { Place = "Shipping collection" }),
         Item("Quartz", Category.Mining, [], new Need { Place = "Museum" }),
         Item("Anchor", Category.Artifacts, [], new Need { Place = "Museum" }),
     ];
@@ -29,13 +30,13 @@ public sealed class TrackerTests : IDisposable
     private static Page PageOf(Tracker tracker, string title) => tracker.Pages.Single(page => page.Title == title);
 
     [Fact]
-    public void SeasonsComeFirstThenMiningAndArtifactsOnTheirOwn()
+    public void AllYearItemsShowInEverySeasonAndTheRestHaveTheirOwnPages()
     {
         var tracker = Open();
 
-        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Any season", "Mining", "Artifacts"],
+        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Any season", "Mining", "Artifacts", "Other"],
             tracker.Pages.Select(page => page.Title));
-        Assert.Equal([3, 0, 3, 0, 1, 1, 1], tracker.Pages.Select(page => page.Total));
+        Assert.Equal([4, 1, 4, 1, 1, 1, 1, 1], tracker.Pages.Select(page => page.Total));
     }
 
     [Fact]
@@ -79,7 +80,9 @@ public sealed class TrackerTests : IDisposable
         Assert.Equal("Fall", tracker.OpenPage.Title);
         Assert.Equal(Category.Farming, tracker.OpenPage.OpenCategory?.Category);
 
-        // Mining has no farming, but going back to a season still remembers it.
+        // Mining and Other have no farming, but going back to a season still remembers it.
+        PageOf(tracker, "Other").IsOpen = true;
+        PageOf(tracker, "Other").Categories[0].IsOpen = true;
         PageOf(tracker, "Mining").IsOpen = true;
         Assert.Equal(Category.Mining, tracker.OpenPage.OpenCategory?.Category);
         PageOf(tracker, "Spring").IsOpen = true;
@@ -102,7 +105,8 @@ public sealed class TrackerTests : IDisposable
     [Fact]
     public void ACountedGoalIsDoneAtItsFullCountAndStaysWithinIt()
     {
-        var goal = PageOf(Open(), "Spring").Categories[1].Goals[0];
+        Goal Parsnip() => PageOf(Open(), "Spring").Goals.Single(goal => goal.Name == "Parsnip");
+        var goal = Parsnip();
 
         goal.Have = 14;
         Assert.False(goal.IsDone);
@@ -112,10 +116,10 @@ public sealed class TrackerTests : IDisposable
         goal.Have++;
         Assert.True(goal.IsDone);
         Assert.Equal(15, goal.Have);
-        Assert.Equal(15, PageOf(Open(), "Spring").Categories[1].Goals[0].Have);
+        Assert.Equal(15, Parsnip().Have);
 
         goal.IsDone = false;
-        Assert.Equal(0, PageOf(Open(), "Spring").Categories[1].Goals[0].Have);
+        Assert.Equal(0, Parsnip().Have);
     }
 
     [Fact]

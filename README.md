@@ -2,7 +2,9 @@
 
 A Windows desktop app that tracks what you still need to complete Stardew Valley. Built with C#, WPF and .NET 10.
 
-There is a tab for each season and one for everything that isn't tied to a season. Inside each are checklists for fishing, farming, foraging and other things. Mining and artifacts have tabs of their own, because they are the same all year. Everything is split by where the items are needed, such as the Community Center, the raccoon's hut or the movie theater.
+There is a tab for each season, with checklists for fishing, farming and foraging. Things you can get all year, such as Chub or Seaweed, show in every season, and **Any season** lists only those. Mining and artifacts have tabs of their own. So does everything else that is the same all year: **Other** has animal products, artisan goods, and things like clay and wood.
+
+Everything is split by where the items are needed, such as the Community Center, the raccoon's hut or the movie theater.
 
 Every item is a box that shows where to get it, and for fish the weather and time of day. Bundles in the Community Center have a heading each, with how far along the whole bundle is.
 
@@ -31,7 +33,7 @@ The icons are read from your own copy of Stardew Valley, so the app doesn't incl
 `src/StardewTracker.Core/Data/items.json` is made from the data of [stardew.app](https://github.com/communitycenter/stardew.app), an open-source tracker for Stardew Valley 1.6, used under its [MIT license](THIRD-PARTY-NOTICES.md). It has not been checked against the Stardew Valley Wiki.
 
 - It covers the standard Community Center bundles, not the remixed ones.
-- Two seasons were missing there and filled in by hand: Salmonberry (spring) and Apple (fall).
+- Three seasons were missing there and filled in by hand: Salmonberry (spring), Apple (fall) and Tea Leaves (all but winter).
 - It only says where to find fish and museum items. Where to get everything else was written by hand, and so were the spots of a few fish.
 - What Willy's boat, the obelisks, Pam's house and the Island Field Office need was also written by hand.
 - The raccoon picks its requests at random from a list, so some boxes show the whole list.

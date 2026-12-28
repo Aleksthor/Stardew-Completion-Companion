@@ -5,10 +5,10 @@ namespace StardewTracker.Core;
 public enum Season { Spring, Summer, Fall, Winter }
 
 /// <summary>
-/// What kind of thing an item is. Mining and Artifacts have a page of their own, because they are the same
-/// all year. The rest are tabs inside each season, in this order.
+/// What kind of thing an item is, in the order the tabs are shown. The first three are tabs inside each season.
+/// The rest are the same all year and have pages of their own.
 /// </summary>
-public enum Category { Fishing, Farming, Mining, Artifacts, Foraging, Other }
+public enum Category { Fishing, Farming, Foraging, Mining, Artifacts, Animals, ArtisanGoods, Other }
 
 /// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
 public sealed record GameItem
@@ -17,7 +17,7 @@ public sealed record GameItem
 
     public required Category Category { get; init; }
 
-    /// <summary>The seasons you can get it in. Empty means it isn't tied to a season.</summary>
+    /// <summary>The seasons you can get it in. Empty means all year.</summary>
     public IReadOnlyList<Season> Seasons { get; init; } = [];
 
     /// <summary>Where to get it, such as "Mountain Lake" or "Keg: hops".</summary>

@@ -35,9 +35,25 @@ public sealed class ItemCatalogTests
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
 
+    [Theory]
+    [InlineData("Chub", "Spring")]
+    [InlineData("Green Algae", "Winter")]
+    [InlineData("Seaweed", "Summer")]
+    [InlineData("Sea Jelly", "Fall")]
+    [InlineData("Clay", "Other")]
+    [InlineData("Jelly", "Other")]
+    public void ItemsShowWhereYouWouldLookForThem(string name, string page)
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var tracker = new Tracker(Items, new SaveLibrary(folder).Current);
+        Directory.Delete(folder, recursive: true);
+
+        Assert.Contains(tracker.Pages.Single(p => p.Title == page).Goals, goal => goal.Name == name);
+    }
+
     [Fact]
-    public void MiningAndArtifactsAreTheSameAllYear() => Assert.All(
-        Items.Where(item => item.Category is Category.Mining or Category.Artifacts),
+    public void OnlyFishingFarmingAndForagingDependOnTheSeason() => Assert.All(
+        Items.Where(item => item.Category is not (Category.Fishing or Category.Farming or Category.Foraging)),
         item => Assert.Empty(item.Seasons));
 
     [Fact]

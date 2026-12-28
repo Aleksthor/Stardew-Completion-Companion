@@ -112,14 +112,21 @@ public abstract class TabChecklist(string title, IEnumerable<Goal> goals) : Chec
 
 /// <summary>A tab such as Fishing, split by where its items are needed.</summary>
 public sealed class CategoryTab(Category category, IReadOnlyList<PlaceGroup> places)
-    : TabChecklist(category.ToString(), places.SelectMany(place => place.Goals))
+    : TabChecklist(TitleOf(category), places.SelectMany(place => place.Goals))
 {
     public Category Category { get; } = category;
 
     public IReadOnlyList<PlaceGroup> Places { get; } = places;
+
+    private static string TitleOf(Category category) => category switch
+    {
+        Category.ArtisanGoods => "Artisan goods",
+        Category.Other => "Everything else",
+        _ => category.ToString(),
+    };
 }
 
-/// <summary>One of the tabs at the top: a season, everything that isn't tied to one, mining or artifacts.</summary>
+/// <summary>One of the tabs at the top: a season, everything you can get all year, or mining, artifacts and other.</summary>
 public sealed class Page(string title, IReadOnlyList<CategoryTab> categories)
     : TabChecklist(title, categories.SelectMany(category => category.Goals))
 {
@@ -130,10 +137,11 @@ public sealed class Page(string title, IReadOnlyList<CategoryTab> categories)
 
     public CategoryTab? OpenCategory { get; private set; }
 
-    /// <summary>Opens a category, or the first one when this page doesn't have it.</summary>
+    /// <summary>Opens a category. When this page doesn't have it, the page keeps the one it had open.</summary>
     internal void ShowCategory(Category category)
     {
-        OpenCategory = Categories.FirstOrDefault(tab => tab.Category == category) ?? Categories.FirstOrDefault();
+        OpenCategory = Categories.FirstOrDefault(tab => tab.Category == category)
+            ?? OpenCategory ?? Categories.FirstOrDefault();
         foreach (var tab in Categories)
             tab.Show(tab == OpenCategory);
         Notify(nameof(OpenCategory));
