@@ -54,7 +54,7 @@ public static class FarmPainter
         "Summer" => new Look("summer", 1, [(15, 6), (7, 6), (9, 6), (14, 6), (13, 6)]),
         "Fall" => new Look("fall", 2, [(15, 6), (18, 6), (21, 6), (16, 6), (18, 6)]),
         "Winter" => new Look("winter", 3, []),
-        "Any season" => new Look("spring", 0, [(24, 6), (14, 6), (24, 6), (14, 6), (24, 6)], Night),
+        "Animals" => new Look("spring", 0, [(24, 6), (14, 6), (24, 6), (14, 6), (24, 6)], Night),
         _ => null,
     };
 

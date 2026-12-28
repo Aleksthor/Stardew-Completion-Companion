@@ -16,11 +16,15 @@ namespace StardewTracker;
 public static class ItemIcons
 {
     private const int IconSize = 16;
+    private const int BigIconHeight = 32;
 
     private static readonly string SheetPath = Path.Combine("Content", "Maps", "springobjects.xnb");
+    private static readonly string BigSheetPath = Path.Combine("Content", "TileSheets", "Craftables.xnb");
     private static readonly string SavedFolderPath = Path.Combine(AppFolder.Path, "game-folder.txt");
     private static readonly Dictionary<int, ImageSource> Icons = [];
+    private static readonly Dictionary<int, ImageSource> BigIcons = [];
     private static BitmapSource? _sheet;
+    private static BitmapSource? _bigSheet;
 
     public static bool AreLoaded => _sheet is not null;
 
@@ -56,21 +60,26 @@ public static class ItemIcons
         return true;
     }
 
-    public static ImageSource? Get(int sprite)
+    public static ImageSource? Get(GameItem item) =>
+        item.Sprite is { } sprite ? Cut(_sheet, Icons, sprite, IconSize)
+        : item.BigSprite is { } bigSprite ? Cut(_bigSheet, BigIcons, bigSprite, BigIconHeight)
+        : null;
+
+    private static ImageSource? Cut(BitmapSource? sheet, Dictionary<int, ImageSource> icons, int sprite, int height)
     {
-        if (_sheet is null)
+        if (sheet is null)
             return null;
-        if (Icons.TryGetValue(sprite, out var icon))
+        if (icons.TryGetValue(sprite, out var icon))
             return icon;
 
-        var perRow = _sheet.PixelWidth / IconSize;
-        var area = new Int32Rect(sprite % perRow * IconSize, sprite / perRow * IconSize, IconSize, IconSize);
-        if (area.Y + IconSize > _sheet.PixelHeight)
+        var perRow = sheet.PixelWidth / IconSize;
+        var area = new Int32Rect(sprite % perRow * IconSize, sprite / perRow * height, IconSize, height);
+        if (area.Y + height > sheet.PixelHeight)
             return null;
 
-        icon = new CroppedBitmap(_sheet, area);
+        icon = new CroppedBitmap(sheet, area);
         icon.Freeze();
-        return Icons[sprite] = icon;
+        return icons[sprite] = icon;
     }
 
     /// <summary>Reads one of the game's pictures. Throws when it is missing or can't be read.</summary>
@@ -104,12 +113,29 @@ public static class ItemIcons
             GameFolder = folder;
             _sheet = sheet;
             Icons.Clear();
+            BigIcons.Clear();
+            _bigSheet = TryReadBigSheet(folder);
             return true;
         }
         catch (Exception error) when (error is IOException or InvalidDataException
             or UnauthorizedAccessException or ArgumentException)
         {
             return false;
+        }
+    }
+
+    /// <summary>Only a few items need it, so the other icons still show when it can't be read.</summary>
+    private static BitmapSource? TryReadBigSheet(string folder)
+    {
+        try
+        {
+            var sheet = ReadSheet(Path.Combine(folder, BigSheetPath));
+            return sheet.PixelWidth < IconSize ? null : sheet;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException
+            or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
         }
     }
 
@@ -147,11 +173,11 @@ public static class ItemIcons
     }
 }
 
-/// <summary>Turns an item's sprite number into its icon, for use in XAML.</summary>
+/// <summary>Turns an item into its icon, for use in XAML.</summary>
 public sealed class ItemIconConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is int sprite ? ItemIcons.Get(sprite) : null;
+        value is GameItem item ? ItemIcons.Get(item) : null;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

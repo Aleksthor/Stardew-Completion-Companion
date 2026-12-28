@@ -5,7 +5,7 @@
         xmlns:core="clr-namespace:StardewTracker.Core;assembly=StardewTracker.Core"
         Title="Stardew Tracker"
         Icon="/Assets/App.ico"
-        Width="1240" Height="860" MinWidth="940" MinHeight="560"
+        Width="1280" Height="860" MinWidth="940" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource PageBrush}"
         Foreground="{StaticResource TextBrush}"
@@ -15,11 +15,15 @@
         <local:ItemIconConverter x:Key="ItemIcon" />
         <local:SceneryConverter x:Key="SceneOf" />
         <local:TabIconConverter x:Key="TabIcon" />
+        <local:SeasonBrushConverter x:Key="SeasonBrush" />
 
         <!-- One item: a box you click when it's done. -->
         <DataTemplate DataType="{x:Type core:Goal}">
             <ToggleButton IsChecked="{Binding IsDone}" Style="{StaticResource ItemBox}"
-                          ToolTip="{Binding Details}" AutomationProperties.Name="{Binding Name}">
+                          AutomationProperties.Name="{Binding Name}">
+                <ToggleButton.ToolTip>
+                    <TextBlock Text="{Binding Details, Mode=OneWay}" TextWrapping="Wrap" MaxWidth="360" />
+                </ToggleButton.ToolTip>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -34,7 +38,7 @@
                                        Foreground="{StaticResource PinkLineBrush}" Visibility="Collapsed"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image x:Name="Icon" Width="48" Height="48"
-                                   Source="{Binding Item.Sprite, Converter={StaticResource ItemIcon}}"
+                                   Source="{Binding Item, Converter={StaticResource ItemIcon}}"
                                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
                         </Grid>
                     </Border>
@@ -42,13 +46,11 @@
                     <DockPanel Grid.Column="1" LastChildFill="False">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Name}" FontSize="15" FontWeight="ExtraBold"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="WhereText" DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
+                        <local:TagRow DockPanel.Dock="Top" Tags="{Binding Places}" Rows="{Binding PlaceLines}" Margin="0,1,0,0" />
+                        <TextBlock x:Name="DetailText" DockPanel.Dock="Top" Text="{Binding Detail}" FontSize="12.5"
                                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" />
-                        <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
-                            <Border x:Name="WeatherChip" CornerRadius="9" Padding="8,1" Margin="0,0,6,0"
-                                    Background="{StaticResource AnyWeatherBrush}">
-                                <TextBlock x:Name="WeatherText" Text="{Binding Item.Weather}" FontSize="12" />
-                            </Border>
+                        <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,1,0,0">
+                            <local:TagRow Single="{Binding Weather}" Margin="0,0,6,0" />
                             <TextBlock Text="{Binding Item.Time}" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,2,0,0"
@@ -67,8 +69,11 @@
             </ToggleButton>
             <DataTemplate.Triggers>
                 <!-- What doesn't fit in the box is still in its tooltip. -->
-                <DataTrigger Binding="{Binding HasNoteAndCounter, Mode=OneWay}" Value="True">
-                    <Setter TargetName="WhereText" Property="MaxHeight" Value="18" />
+                <DataTrigger Binding="{Binding DetailLines}" Value="1">
+                    <Setter TargetName="DetailText" Property="MaxHeight" Value="18" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DetailLines}" Value="0">
+                    <Setter TargetName="DetailText" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding HasRoomForNote, Mode=OneWay}" Value="False">
                     <Setter TargetName="RequirementText" Property="Visibility" Value="Collapsed" />
@@ -76,17 +81,8 @@
                 <Trigger SourceName="Icon" Property="Source" Value="{x:Null}">
                     <Setter TargetName="Letter" Property="Visibility" Value="Visible" />
                 </Trigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="">
+                <DataTrigger Binding="{Binding Weather}" Value="{x:Null}">
                     <Setter TargetName="FishRow" Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Any">
-                    <Setter TargetName="WeatherText" Property="Text" Value="Any weather" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Sunny">
-                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource SunnyBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Rainy">
-                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource RainyBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -96,11 +92,20 @@
             <!-- The soft card around a bundle shows which boxes belong together when bundles share a row. -->
             <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="5,8,0,0">
                 <DockPanel>
-                    <StackPanel x:Name="PartHeading" DockPanel.Dock="Top" Orientation="Horizontal" Margin="9,0,8,6">
-                        <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
-                        <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
-                                   VerticalAlignment="Center" Foreground="{StaticResource QuietBrush}" />
-                    </StackPanel>
+                    <!-- Never wider than one box, because a wider card would break the columns. -->
+                    <Border x:Name="PartHeading" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="2,0,4,3"
+                            MaxWidth="{Binding (local:PackedRowsPanel.BoxWidth), RelativeSource={RelativeSource Self}}">
+                        <Button Style="{StaticResource PartHeader}" Click="OnOpenBundle" ToolTip="Show everything in it"
+                                AutomationProperties.Name="{Binding Title}">
+                            <DockPanel>
+                                <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
+                                <local:TagRow DockPanel.Dock="Right" Tags="{Binding Tags}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="PartProgress" Text="{Binding Caption, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{StaticResource QuietBrush}" />
+                            </DockPanel>
+                        </Button>
+                    </Border>
                     <!-- The last box in a row has a wide right margin, which hangs outside the card. -->
                 <ItemsControl Margin="0,0,-11,0" ItemsSource="{Binding Goals}" Focusable="False">
                         <ItemsControl.ItemsPanel>
@@ -124,7 +129,7 @@
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsSettled, Mode=OneWay}" Value="True" />
-                        <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
+                        <Condition Binding="{Binding DataContext.IsHidingDone, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
                                    Value="True" />
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="Part" Property="Visibility" Value="Collapsed" />
@@ -139,8 +144,24 @@
                     <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
                         <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="ExtraBold"
                                    Foreground="{StaticResource AccentBrush}" />
+                        <local:TagRow Tags="{Binding Tags}" FontSize="13" Margin="8,3,0,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Progress}" Margin="10,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource QuietBrush}" />
+                        <!-- Its boxes on the other pages are one click away. -->
+                        <Button DataContext="{Binding More}" Click="OnOpenBundle" Margin="8,3,0,0"
+                                VerticalAlignment="Center" ToolTip="Show everything in it, from every section">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PartHeader}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding WholeCount, Mode=OneWay, StringFormat=see all {0}}" FontSize="12.5"
+                                       Foreground="{StaticResource QuietBrush}" />
+                        </Button>
                     </StackPanel>
                 </Expander.Header>
                 <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False">
@@ -153,9 +174,28 @@
             </Expander>
         </DataTemplate>
 
+        <!-- Half of a season's tab: what is seasonal, or what is there in every season. -->
+        <DataTemplate DataType="{x:Type core:Section}">
+            <StackPanel>
+                <DockPanel x:Name="SectionHeading" Margin="4,2,6,10">
+                    <TextBlock Text="{Binding Title}" FontFamily="{StaticResource TitleFont}" FontSize="25" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding Progress, Mode=OneWay}" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource QuietBrush}" />
+                    <Border Height="3" CornerRadius="1.5" Margin="14,2,0,0" Background="{StaticResource PinkBrush}" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Places}" Focusable="False" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasTitle, Mode=OneWay}" Value="False">
+                    <Setter TargetName="SectionHeading" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type core:CategoryTab}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
-                <ItemsControl ItemsSource="{Binding Places}" Margin="0,8,12,0" Focusable="False" />
+                <ItemsControl ItemsSource="{Binding Sections}" Margin="0,8,12,0" Focusable="False" />
             </ScrollViewer>
         </DataTemplate>
 
@@ -165,11 +205,67 @@
                     <CheckBox DockPanel.Dock="Right" Content="Hide what's done" VerticalAlignment="Top" Margin="12,6,12,0"
                               IsChecked="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}" />
                     <Grid MinHeight="42">
+                        <!-- A page without tabs has its name there instead. -->
+                        <TextBlock x:Name="PageTitle" Text="{Binding Title}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                                   FontWeight="SemiBold" Margin="8,0,0,0" Visibility="Collapsed"
+                                   Foreground="{StaticResource AccentBrush}" />
                         <ItemsControl ItemsSource="{Binding Categories}" Style="{StaticResource TabRow}"
                                       Visibility="{Binding HasTabs, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}" />
                     </Grid>
                 </DockPanel>
                 <ContentControl Content="{Binding OpenCategory}" Focusable="False" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasTabs, Mode=OneWay}" Value="False">
+                    <Setter TargetName="PageTitle" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Everything in one bundle, opened by clicking its heading. -->
+        <DataTemplate DataType="{x:Type core:BundleView}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,12,4" MinHeight="42" LastChildFill="False">
+                    <Button Content="Back" Style="{StaticResource PlainButton}" VerticalAlignment="Top" Margin="2,2,14,0"
+                            Click="OnCloseBundle" ToolTip="Back to where you were (Esc)" />
+                    <TextBlock x:Name="BundleTitle" Text="{Binding Whole.Title}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                               FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                    <StackPanel Margin="14,0,0,0">
+                        <TextBlock x:Name="BundlePlace" Text="{Binding Whole.Place}" FontWeight="SemiBold" FontSize="12.5" />
+                        <TextBlock Foreground="{StaticResource QuietBrush}" FontSize="12.5">
+                            <Run Text="{Binding Whole.WholeProgress, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding Rule, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
+                    <ItemsControl ItemsSource="{Binding Spots}" Margin="0,8,12,8" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:PackedRowsPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <!-- A collection that isn't split up has its place as the title already. -->
+                <DataTrigger Binding="{Binding Whole.Part}" Value="">
+                    <Setter TargetName="BundlePlace" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Whole.IsComplete, Mode=OneWay}" Value="True">
+                    <Setter TargetName="BundleTitle" Property="Foreground" Value="{StaticResource DoneTextBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type core:SearchResults}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                           FontWeight="SemiBold" Margin="8,0,8,4" MinHeight="42" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource AccentBrush}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="0,8,12,0" Focusable="False" />
+                </ScrollViewer>
             </DockPanel>
         </DataTemplate>
     </Window.Resources>
@@ -183,7 +279,7 @@
         <local:JunimoStrip x:Name="Junimos" VerticalAlignment="Bottom" Margin="24,0,24,6"
                            Done="{Binding Tracker.Done, Mode=OneWay}" />
 
-        <DockPanel Margin="28,18,28,64" MaxWidth="1240">
+        <DockPanel Margin="28,18,28,64" MaxWidth="1480">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
                 <Border Background="{StaticResource SignBrush}" BorderBrush="{StaticResource PinkBrush}"
                         BorderThickness="2,2,2,5" CornerRadius="20" Padding="18,7,18,9">
@@ -222,18 +318,58 @@
                 </Border>
             </DockPanel>
 
-            <Border DockPanel.Dock="Top" HorizontalAlignment="Left" Background="{StaticResource SignBrush}" CornerRadius="22"
-                    BorderBrush="{StaticResource LineBrush}" BorderThickness="2" Padding="6,6,0,0" Margin="0,0,0,10">
-                <ItemsControl ItemsSource="{Binding Tracker.Pages}" Style="{StaticResource TabRow}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton Style="{StaticResource ProgressTab}">
-                                <Image Source="{Binding Title, Converter={StaticResource TabIcon}}" Width="16" Height="16"
-                                       Margin="0,0,7,0" RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <!-- The menu: search, then every section under its heading. -->
+            <Border DockPanel.Dock="Left" Width="226" VerticalAlignment="Top" Background="{StaticResource SignBrush}"
+                    CornerRadius="22" BorderBrush="{StaticResource LineBrush}" BorderThickness="2" Padding="8,10,8,4"
+                    Margin="0,0,12,0">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBox x:Name="SearchBar" Style="{StaticResource SearchBox}" Tag="Search everything"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                 ToolTip="Finds items, ingredients, bundles and places (Ctrl+F)"
+                                 AutomationProperties.Name="Search" PreviewKeyDown="OnSearchKey" />
+                        <Button Content="&#x2715;" HorizontalAlignment="Right" Width="24" Height="24" Margin="0,0,5,1"
+                                Padding="0" FontSize="11" Click="OnClearSearch" AutomationProperties.Name="Clear search">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PlainButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBar}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Tracker.Menu}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{Binding Title}" Margin="12,0,0,3" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource QuietBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Pages}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <RadioButton Style="{StaticResource ProgressTab}" Margin="0,0,0,2"
+                                                                 Click="OnPageClicked">
+                                                        <!-- A season's icon sits on the color its tags have. -->
+                                                        <Border Width="24" Height="24" CornerRadius="8" Margin="-4,-4,4,-4"
+                                                                Background="{Binding Title, Converter={StaticResource SeasonBrush}}">
+                                                            <Image Source="{Binding Title, Converter={StaticResource TabIcon}}"
+                                                                   Width="16" Height="16"
+                                                                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        </Border>
+                                                    </RadioButton>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
 
             <Border Background="{StaticResource PanelBrush}" CornerRadius="26" BorderBrush="{StaticResource LineBrush}"
@@ -260,7 +396,22 @@
                                        Text="The item icons, farm and Junimos come from your own copy of Stardew Valley, which wasn't found." />
                         </DockPanel>
                     </Border>
-                    <ContentControl Content="{Binding Tracker.OpenPage}" Focusable="False" />
+                    <Grid>
+                        <!-- Hidden instead of replaced while a bundle is open, so it is still scrolled to the same spot after. -->
+                        <ContentControl Content="{Binding Shown, Mode=OneWay}" Focusable="False">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Bundle, Mode=OneWay}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
+                        <ContentControl Content="{Binding Bundle, Mode=OneWay}" Focusable="False" />
+                    </Grid>
                 </DockPanel>
             </Border>
         </DockPanel>
