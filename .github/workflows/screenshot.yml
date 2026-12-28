@@ -93,7 +93,7 @@ jobs:
           click("RadioButton", "Any season"); shot("5-any")
           click("RadioButton", "Mining"); shot("6-mining")
           click("RadioButton", "Spring"); win.restore(); time.sleep(1); shot("7-window")
-          win.move_window(100, 50, 960, 800); time.sleep(1); shot("8-narrow")
+          ctypes.windll.user32.MoveWindow(win.handle, 100, 50, 960, 800, True); time.sleep(1); shot("8-narrow")
           app.kill()
       - name: Print the pictures
         if: always()
