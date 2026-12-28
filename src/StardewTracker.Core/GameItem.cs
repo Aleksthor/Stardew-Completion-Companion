@@ -36,4 +36,7 @@ public sealed record Need
 
     /// <summary>How many or what quality, such as "5 gold quality". Can be empty.</summary>
     public string Note { get; init; } = "";
+
+    /// <summary>How many of the part's items are enough, such as any 5 of 9. Zero means all of them.</summary>
+    public int Pick { get; init; }
 }

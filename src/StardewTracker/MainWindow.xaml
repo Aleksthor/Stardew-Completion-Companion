@@ -31,11 +31,16 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsDone}" Value="True">
                     <Setter TargetName="ItemName" Property="TextDecorations" Value="Strikethrough" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSettled}" Value="True">
                     <Setter TargetName="Row" Property="Opacity" Value="0.55" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCovered}" Value="True">
+                    <Setter TargetName="Row" Property="ToolTip" Value="Not needed: this bundle already has enough." />
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsDone}" Value="True" />
+                        <Condition Binding="{Binding IsSettled}" Value="True" />
                         <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
                                    Value="True" />
                     </MultiDataTrigger.Conditions>

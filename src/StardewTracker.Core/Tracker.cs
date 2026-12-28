@@ -10,6 +10,7 @@ public sealed class Tracker : INotifyPropertyChanged
     private readonly ProgressStore _store;
     private readonly IReadOnlyList<Goal> _goals;
     private readonly HashSet<string> _doneIds;
+    private readonly ILookup<(string Place, string Part), Goal> _pickGoals;
     private bool _hideDone;
     private string _saveError = "";
 
@@ -22,10 +23,21 @@ public sealed class Tracker : INotifyPropertyChanged
             .Select(pair => new Goal(pair.item, pair.need, isDone: false))
             .ToList();
 
+        _pickGoals = _goals.Where(goal => goal.Need.Pick > 0).ToLookup(BundleOf);
+
+        foreach (var goal in _goals)
+            goal.IsDone = _doneIds.Contains(goal.Id);
+
+        foreach (var bundle in _pickGoals)
+            UpdateCovered(bundle);
+
         foreach (var goal in _goals)
         {
-            goal.IsDone = _doneIds.Contains(goal.Id);
-            goal.PropertyChanged += (_, _) => OnGoalChanged(goal);
+            goal.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(Goal.IsDone))
+                    OnGoalChanged(goal);
+            };
         }
 
         Seasons =
@@ -42,7 +54,7 @@ public sealed class Tracker : INotifyPropertyChanged
 
     public int Total => _goals.Count;
 
-    public int Done => _goals.Count(goal => goal.IsDone);
+    public int Done => _goals.Count(goal => goal.IsSettled);
 
     public string Progress => $"{Done} of {Total} done";
 
@@ -87,8 +99,22 @@ public sealed class Tracker : INotifyPropertyChanged
             .ThenBy(goal => goal.Name, StringComparer.Ordinal)))
         .ToList();
 
+    private static (string Place, string Part) BundleOf(Goal goal) => (goal.Need.Place, goal.Need.Part);
+
+    /// <summary>When a bundle that takes any few items has enough, the rest of it isn't needed.</summary>
+    private static void UpdateCovered(IEnumerable<Goal> bundle)
+    {
+        var goals = bundle.ToList();
+        var hasEnough = goals.Count(goal => goal.IsDone) >= goals[0].Need.Pick;
+        foreach (var goal in goals)
+            goal.IsCovered = hasEnough && !goal.IsDone;
+    }
+
     private void OnGoalChanged(Goal goal)
     {
+        if (goal.Need.Pick > 0)
+            UpdateCovered(_pickGoals[BundleOf(goal)]);
+
         // Ids that aren't in this version's item list stay in the set, so they are never lost.
         if (goal.IsDone)
             _doneIds.Add(goal.Id);

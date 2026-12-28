@@ -21,7 +21,7 @@ public abstract class Checklist : INotifyPropertyChanged
 
     public int Total => Goals.Count;
 
-    public int Done => Goals.Count(goal => goal.IsDone);
+    public int Done => Goals.Count(goal => goal.IsSettled);
 
     public bool IsComplete => Done == Total;
 

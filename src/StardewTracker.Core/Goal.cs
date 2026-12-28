@@ -9,6 +9,7 @@ namespace StardewTracker.Core;
 public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropertyChanged
 {
     private bool _isDone = isDone;
+    private bool _isCovered;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -36,6 +37,24 @@ public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropert
                 return;
             _isDone = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDone)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettled)));
         }
     }
+
+    /// <summary>True when its bundle takes any few items and already has enough others.</summary>
+    public bool IsCovered
+    {
+        get => _isCovered;
+        internal set
+        {
+            if (_isCovered == value)
+                return;
+            _isCovered = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsCovered)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettled)));
+        }
+    }
+
+    /// <summary>Nothing left to do here: ticked, or its bundle doesn't need it any more.</summary>
+    public bool IsSettled => IsDone || IsCovered;
 }

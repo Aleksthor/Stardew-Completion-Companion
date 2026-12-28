@@ -6,9 +6,15 @@ There is a tab for each season and one for everything that isn't tied to a seaso
 
 An item that you can get in several seasons is one entry: tick it in one season and it is ticked in the others. Your progress is saved every time you tick something, in `%AppData%\StardewTracker\progress.json`.
 
-## Status
+Some bundles take any few items, such as 5 of 9. Once you have ticked enough, the rest fade out and count as done.
 
-The item list, `src/StardewTracker.Core/Data/items.json`, is still empty, so the tabs are too.
+## Where the item list comes from
+
+`src/StardewTracker.Core/Data/items.json` is made from the data of [stardew.app](https://github.com/communitycenter/stardew.app), an open-source tracker for Stardew Valley 1.6, used under its [MIT license](THIRD-PARTY-NOTICES.md). It has not been checked against the Stardew Valley Wiki.
+
+- It covers the standard Community Center bundles, not the remixed ones.
+- Two seasons were missing there and filled in by hand: Salmonberry (spring) and Apple (fall).
+- You can edit the file by hand. Changing an item's name, or the `for` or `part` of a need, loses its tick.
 
 ## Build it yourself
 

@@ -84,4 +84,27 @@ public sealed class TrackerTests : IDisposable
         Assert.Equal(0, Open().Done);
         Assert.Equal("{ not json", File.ReadAllText(SavePath + ".broken"));
     }
+
+    [Fact]
+    public void OnceABundleHasEnoughTheRestCountAsDoneUntilOneIsUnticked()
+    {
+        var items = new[] { "Crab", "Clam", "Snail" }.Select(name => new GameItem
+        {
+            Name = name,
+            Category = Category.Fishing,
+            Needs = [new Need { Place = "Community Center", Part = "Crab Pot Bundle", Pick = 2 }],
+        }).ToList();
+        var tracker = new Tracker(items, new ProgressStore(SavePath));
+        var goals = Tab(tracker, "Any season").Goals;
+
+        goals[0].IsDone = true;
+        Assert.Equal(1, tracker.Done);
+        goals[1].IsDone = true;
+        Assert.Equal(3, tracker.Done);
+        Assert.False(goals[2].IsDone);
+        Assert.Equal(3, new Tracker(items, new ProgressStore(SavePath)).Done);
+
+        goals[0].IsDone = false;
+        Assert.Equal(1, tracker.Done);
+    }
 }
