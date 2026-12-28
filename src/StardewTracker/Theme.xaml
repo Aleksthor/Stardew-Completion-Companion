@@ -246,6 +246,44 @@
         </Style.Triggers>
     </Style>
 
+    <!-- A bundle's heading. The little arrow shows that clicking it opens the whole bundle. -->
+    <Style x:Key="PartHeader" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Face" CornerRadius="10" Padding="7,2,7,3" Background="Transparent">
+                        <DockPanel>
+                            <Path x:Name="Arrow" DockPanel.Dock="Right" Data="M0,0 L4,4 L0,8" Stroke="{StaticResource PinkLineBrush}"
+                                  StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" VerticalAlignment="Center" Margin="8,1,1,0" />
+                            <ContentPresenter />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource PickedBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource PickedBrush}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding CanOpen}" Value="False">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding CanOpen}" Value="False">
+                <Setter Property="IsHitTestVisible" Value="False" />
+                <Setter Property="Focusable" Value="False" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- The round arrow and heading that opens and closes a place. -->
     <Style x:Key="PlaceHeader" TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand" />

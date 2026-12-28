@@ -130,13 +130,27 @@ public sealed class Tracker : INotifyPropertyChanged
         return new SearchResults(text.Trim(), found.Count, groups);
     }
 
+    /// <summary>Everything a bundle takes, from every page.</summary>
+    public BundleView ShowBundle(string place, string part)
+    {
+        var whole = _parts[(place, part)];
+        var spots = whole
+            .GroupBy(goal => (goal.Item.Category, When: SeasonsOf(goal.Item)))
+            .OrderBy(group => group.Key.Category)
+            .ThenBy(group => group.First().Item.Seasons.Select(season => (int)season).DefaultIfEmpty(int.MaxValue).First())
+            .Select(group => new PartGroup(CategoryTab.TitleOf(group.Key.Category), InOrder(group), whole, group.Key.When))
+            .ToList();
+        return new BundleView(new PartGroup(part, whole, whole), spots);
+    }
+
+    private static string SeasonsOf(GameItem item) =>
+        item.Seasons.Count == 0 ? "every season" : string.Join(", ", item.Seasons);
+
     /// <summary>Where the menu has an item, such as "Fishing in Spring, Fall" or "Mining".</summary>
     private static string MenuSpotOf(GameItem item)
     {
         var category = CategoryTab.TitleOf(item.Category);
-        if (!SeasonalCategories.Contains(item.Category))
-            return category;
-        return item.Seasons.Count == 0 ? $"{category} in every season" : $"{category} in {string.Join(", ", item.Seasons)}";
+        return SeasonalCategories.Contains(item.Category) ? $"{category} in {SeasonsOf(item)}" : category;
     }
 
     private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
@@ -172,7 +186,7 @@ public sealed class Tracker : INotifyPropertyChanged
     private List<PartGroup> BuildParts(IEnumerable<Goal> goals) => goals
         .GroupBy(PartOf)
         .OrderBy(group => group.Key.Part, StringComparer.Ordinal)
-        .Select(group => new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key]))
+        .Select(group => new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key]) { CanOpen = group.Key.Part.Length > 0 })
         .ToList();
 
     /// <summary>The parts of several places together, each saying which place it belongs to.</summary>
@@ -183,7 +197,7 @@ public sealed class Tracker : INotifyPropertyChanged
         .ThenBy(group => group.Key.Part, StringComparer.Ordinal)
         .Select(group => group.Key.Part.Length == 0
             ? new PartGroup(group.Key.Place, InOrder(group), _parts[group.Key])
-            : new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key], group.Key.Place))
+            : new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key], group.Key.Place) { CanOpen = true })
         .ToList();
 
     /// <summary>By where to get the item. Dishes stay as they are listed: by friend, skill or date on TV.</summary>

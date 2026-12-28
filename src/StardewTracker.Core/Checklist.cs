@@ -69,12 +69,12 @@ public sealed class PartGroup : Checklist
 {
     private readonly IReadOnlyList<Goal> _whole;
     private readonly int _needed;
-    private readonly string? _place;
+    private readonly string? _caption;
 
-    /// <param name="place">Shown next to the title instead of the progress, for lists that mix several places.</param>
-    public PartGroup(string part, IEnumerable<Goal> goals, IEnumerable<Goal> whole, string? place = null) : base(part, goals)
+    /// <param name="caption">Shown next to the title instead of the progress.</param>
+    public PartGroup(string title, IEnumerable<Goal> goals, IEnumerable<Goal> whole, string? caption = null) : base(title, goals)
     {
-        _place = place;
+        _caption = caption;
         _whole = whole.ToList();
         _needed = _whole[0].Need.Pick > 0 ? _whole[0].Need.Pick : _whole.Count;
         foreach (var goal in _whole)
@@ -84,13 +84,22 @@ public sealed class PartGroup : Checklist
     /// <summary>False for places that aren't split up, which then need no heading.</summary>
     public bool HasTitle => Title.Length > 0;
 
+    /// <summary>The place it is a part of, such as the Community Center.</summary>
+    public string Place => _whole[0].Need.Place;
+
+    /// <summary>Its name within that place, such as "River Fish Bundle". Empty when the place isn't split up.</summary>
+    public string Part => _whole[0].Need.Part;
+
+    /// <summary>Whether clicking its heading shows the whole bundle.</summary>
+    public bool CanOpen { get; init; }
+
     /// <summary>True when the whole bundle is done, on every tab.</summary>
     public bool IsComplete => WholeDone == _needed;
 
     public string WholeProgress => $"{WholeDone} / {_needed} in total";
 
     /// <summary>The small text after the title.</summary>
-    public string Caption => _place ?? WholeProgress;
+    public string Caption => _caption ?? WholeProgress;
 
     private int WholeDone => Math.Min(_whole.Count(goal => goal.IsDone), _needed);
 

@@ -255,6 +255,34 @@ public sealed class TrackerTests : IDisposable
     }
 
     [Fact]
+    public void ABundleShowsEverythingInItWithWhenToGetIt()
+    {
+        Need need = new() { Place = "Community Center", Part = "Dye Bundle", Pick = 2 };
+        GameItem[] items = [Item("Beet", Category.Farming, [Season.Fall], need), Item("Duck Feather", Category.Animals, [], need),
+            Item("Sunflower", Category.Farming, [Season.Summer, Season.Fall], need), Item("Aquamarine", Category.Mining, [], need)];
+        var model = new AppModel(items, new SaveLibrary(_folder)) { HideDone = true };
+
+        model.OpenBundle(PageOf(model.Tracker, "Fall").Categories[0].Sections[0].Places[0].Parts[0]);
+        var bundle = model.Bundle!;
+        Assert.Equal("takes any 2 of these 4", bundle.Rule);
+        Assert.Equal([("Farming", "Summer, Fall"), ("Farming", "Fall"), ("Mining", "every season"), ("Animals", "every season")],
+            bundle.Spots.Select(spot => (spot.Title, spot.Caption)));
+        Assert.All(bundle.Spots, spot => Assert.False(spot.CanOpen));
+        Assert.False(model.IsHidingDone);
+
+        bundle.Spots[0].Goals[0].IsDone = true;
+        Assert.Equal("1 / 2 in total", bundle.Whole.WholeProgress);
+        Assert.Equal(1, PageOf(model.Tracker, "Summer").Done);
+
+        model.AddSave("Second farm");
+        Assert.Equal("0 / 2 in total", model.Bundle!.Whole.WholeProgress);
+
+        PageOf(model.Tracker, "Mining").IsOpen = true;
+        Assert.Null(model.Bundle);
+        Assert.True(model.IsHidingDone);
+    }
+
+    [Fact]
     public void EachSaveHasItsOwnProgressAndTheLastOneOpensAgain()
     {
         var model = new AppModel(Items, new SaveLibrary(_folder));

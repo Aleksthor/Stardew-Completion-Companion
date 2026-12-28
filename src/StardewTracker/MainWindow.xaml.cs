@@ -126,7 +126,19 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnPageClicked(object sender, RoutedEventArgs e) => ClearSearch();
+    private void OnPageClicked(object sender, RoutedEventArgs e)
+    {
+        ClearSearch();
+        _model.CloseBundle();
+    }
+
+    private void OnOpenBundle(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PartGroup bundle })
+            _model.OpenBundle(bundle);
+    }
+
+    private void OnCloseBundle(object sender, RoutedEventArgs e) => _model.CloseBundle();
 
     private void OnClearSearch(object sender, RoutedEventArgs e)
     {
@@ -153,6 +165,11 @@ public partial class MainWindow : Window
         {
             SearchBar.Focus();
             SearchBar.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _model.Bundle is not null)
+        {
+            _model.CloseBundle();
             e.Handled = true;
         }
 

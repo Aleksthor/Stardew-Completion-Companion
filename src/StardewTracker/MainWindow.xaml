@@ -100,14 +100,17 @@
             <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="5,8,0,0">
                 <DockPanel>
                     <!-- Never wider than one box, because a wider card would break the columns. -->
-                    <Border x:Name="PartHeading" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="9,0,4,6"
+                    <Border x:Name="PartHeading" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="2,0,4,3"
                             MaxWidth="{Binding (local:PackedRowsPanel.BoxWidth), RelativeSource={RelativeSource Self}}">
-                        <DockPanel>
-                            <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
-                            <TextBlock x:Name="PartProgress" Text="{Binding Caption, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
-                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                       Foreground="{StaticResource QuietBrush}" />
-                        </DockPanel>
+                        <Button Style="{StaticResource PartHeader}" Click="OnOpenBundle" ToolTip="Show everything in it"
+                                AutomationProperties.Name="{Binding Title}">
+                            <DockPanel>
+                                <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
+                                <TextBlock x:Name="PartProgress" Text="{Binding Caption, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{StaticResource QuietBrush}" />
+                            </DockPanel>
+                        </Button>
                     </Border>
                     <!-- The last box in a row has a wide right margin, which hangs outside the card. -->
                 <ItemsControl Margin="0,0,-11,0" ItemsSource="{Binding Goals}" Focusable="False">
@@ -205,6 +208,38 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasTabs, Mode=OneWay}" Value="False">
                     <Setter TargetName="PageTitle" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Everything in one bundle, opened by clicking its heading. -->
+        <DataTemplate DataType="{x:Type core:BundleView}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,12,4" MinHeight="42" LastChildFill="False">
+                    <Button Content="Back" Style="{StaticResource PlainButton}" VerticalAlignment="Top" Margin="2,2,14,0"
+                            Click="OnCloseBundle" ToolTip="Back to where you were (Esc)" />
+                    <TextBlock x:Name="BundleTitle" Text="{Binding Whole.Title}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                               FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                    <StackPanel Margin="14,0,0,0">
+                        <TextBlock Text="{Binding Whole.Place}" FontWeight="SemiBold" FontSize="12.5" />
+                        <TextBlock Foreground="{StaticResource QuietBrush}" FontSize="12.5">
+                            <Run Text="{Binding Whole.WholeProgress, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding Rule, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
+                    <ItemsControl ItemsSource="{Binding Spots}" Margin="0,8,12,8" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:PackedRowsPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Whole.IsComplete, Mode=OneWay}" Value="True">
+                    <Setter TargetName="BundleTitle" Property="Foreground" Value="{StaticResource DoneTextBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -343,7 +378,22 @@
                                        Text="The item icons, farm and Junimos come from your own copy of Stardew Valley, which wasn't found." />
                         </DockPanel>
                     </Border>
-                    <ContentControl Content="{Binding Shown, Mode=OneWay}" Focusable="False" />
+                    <Grid>
+                        <!-- Hidden instead of replaced while a bundle is open, so it is still scrolled to the same spot after. -->
+                        <ContentControl Content="{Binding Shown, Mode=OneWay}" Focusable="False">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Bundle, Mode=OneWay}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
+                        <ContentControl Content="{Binding Bundle, Mode=OneWay}" Focusable="False" />
+                    </Grid>
                 </DockPanel>
             </Border>
         </DockPanel>

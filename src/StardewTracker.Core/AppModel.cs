@@ -45,6 +45,7 @@ public sealed class AppModel : INotifyPropertyChanged
             if (_searchText == value)
                 return;
             _searchText = value;
+            CloseBundle();
             UpdateResults();
             Notify(nameof(SearchText));
         }
@@ -56,8 +57,11 @@ public sealed class AppModel : INotifyPropertyChanged
     /// <summary>What the main panel shows: the search results, or else the open page.</summary>
     public object Shown => Results ?? (object)Tracker.OpenPage;
 
-    /// <summary>A search also shows what is done, because it may be what you are looking for.</summary>
-    public bool IsHidingDone => HideDone && Results is null;
+    /// <summary>The bundle that is opened on top of the page or the search, or null.</summary>
+    public BundleView? Bundle { get; private set; }
+
+    /// <summary>A search and a bundle also show what is done, because it may be what you are looking for.</summary>
+    public bool IsHidingDone => HideDone && Results is null && Bundle is null;
 
     public SaveSlot CurrentSave
     {
@@ -73,6 +77,15 @@ public sealed class AppModel : INotifyPropertyChanged
     }
 
     public bool CanDeleteSave => Saves.Count > 1;
+
+    /// <summary>Shows everything in a bundle, until it is closed or something else is opened.</summary>
+    public void OpenBundle(PartGroup bundle) => ShowBundle(Tracker.ShowBundle(bundle.Place, bundle.Part));
+
+    public void CloseBundle()
+    {
+        if (Bundle is not null)
+            ShowBundle(null);
+    }
 
     /// <summary>Starts an empty saved game and opens it.</summary>
     public void AddSave(string name)
@@ -98,6 +111,16 @@ public sealed class AppModel : INotifyPropertyChanged
         Notify(nameof(CurrentSave));
         Notify(nameof(Tracker));
         UpdateResults();
+        if (Bundle is { } bundle)
+            OpenBundle(bundle.Whole);
+    }
+
+    private void ShowBundle(BundleView? bundle)
+    {
+        Bundle?.Release();
+        Bundle = bundle;
+        Notify(nameof(Bundle));
+        Notify(nameof(IsHidingDone));
     }
 
     private void UpdateResults()
@@ -111,8 +134,10 @@ public sealed class AppModel : INotifyPropertyChanged
 
     private void OnTrackerChanged(object? sender, PropertyChangedEventArgs change)
     {
-        if (change.PropertyName == nameof(Tracker.OpenPage))
-            Notify(nameof(Shown));
+        if (change.PropertyName != nameof(Tracker.OpenPage))
+            return;
+        CloseBundle();
+        Notify(nameof(Shown));
     }
 
     private void Notify(string property) =>

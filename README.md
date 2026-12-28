@@ -14,6 +14,8 @@ Everything is split by where the items are needed, such as the Community Center,
 
 Every item is a box that shows where to get it, and for fish the weather and time of day. Bundles in the Community Center have a heading each, with how far along the whole bundle is.
 
+Click a bundle's name to see everything it takes in one place, with the season for each item. **Back** or **Esc** returns to where you were.
+
 Click a box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item, and dishes by how you learn the recipe.
 
 An item that you can get in several seasons is one entry: tick it in one season and it is ticked in the others.
