@@ -54,12 +54,10 @@ jobs:
           def wheel(n):
               for _ in range(abs(n)): mouse.scroll(coords=(1100, 600), wheel_dist=-1 if n > 0 else 1)
               time.sleep(.8)
-          click('RadioButton','Farming'); wheel(3); shot('1-before')
-          click('Button','Quality Crops Bundle'); shot('2-quality')
-          send_keys('{ESC}'); time.sleep(.7); shot('3-back-same-spot')
-          send_keys('^f'); send_keys('dye'); time.sleep(1); click('Button','Dye Bundle'); shot('4-dye')
-          click('Button','Red Mushroom'); click('Button','Back'); shot('5-search-again')
-          click('RadioButton','Spring'); click('RadioButton','Fishing'); click('Button','Lake Fish Bundle'); shot('6-lake')
+          click('RadioButton','Farming'); click('Button','Artisan Bundle'); shot('0-artisan'); click('Button','Back')
+          click('CheckBox',"Hide what's done"); wheel(3); shot('1-before')
+          click('Button','Spring Crops Bundle'); shot('2-crops')
+          send_keys('{ESC}'); time.sleep(.7); shot('3-back')
           app.kill()
           for f in (data / "saves").glob("*.json"): print(f.read_text())
       - name: Print the pictures
