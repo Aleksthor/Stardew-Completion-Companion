@@ -13,12 +13,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet publish src/StardewTracker -c Release -o out
+      - run: pip install pillow pywinauto
       - name: Take pictures
         shell: python
         run: |
           import os, struct, subprocess, json, time
           from pathlib import Path
-          subprocess.run("pip install pillow pywinauto", check=True, shell=True)
           from PIL import ImageGrab
           game = Path("fake/Content/Maps"); game.mkdir(parents=True)
           w, h = 384, 640
@@ -38,6 +38,7 @@ jobs:
               app = Application(backend="uia").start("out/StardewTracker.exe")
               win = app.window(title="Stardew Tracker"); win.wait("visible", 60); time.sleep(3)
               win.maximize(); time.sleep(1)
+              ImageGrab.grab().save(f"shots/{prefix}-start.png")
               for season, cat, click in tabs:
                   for t in (season, cat):
                       item = [i for i in win.descendants(control_type="TabItem") if any(c.window_text() == t for c in i.descendants())][0]
