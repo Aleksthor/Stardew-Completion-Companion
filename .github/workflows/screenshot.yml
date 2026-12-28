@@ -50,13 +50,13 @@ jobs:
           for n in ['Animals','Artisan goods','Other','Cooking']: click('RadioButton', n); shot('2-'+n)
           click('Button','Cooking collection'); 
           click('CheckBox',"Hide what's done")
-          send_keys('^f'); send_keys('sardine'); time.sleep(1); shot('3-search')
+          send_keys('^f'); send_keys('sardine'); time.sleep(1); shot('3-search'); send_keys('{ESC}'); send_keys('egg'); time.sleep(1); shot('3-search-egg')
           send_keys('{ESC}'); time.sleep(.5); send_keys('zzz'); time.sleep(1); shot('4-nothing')
           click('RadioButton','Cooking'); shot('5-click-clears')
           send_keys('^f'); send_keys('egg'); time.sleep(1); click('Button','Clear search'); shot('6-cleared')
           click('RadioButton','Spring')
           import ctypes
-          win.move_window(0, 0, 940, 560); time.sleep(1); shot('7-small')
+          import win32gui; win32gui.MoveWindow(win.handle, 0, 0, 940, 560, True); time.sleep(1); shot('7-small')
           win.maximize(); time.sleep(1); click('RadioButton','Cooking'); shot('8-max')
           app.kill()
           for f in (data / "saves").glob("*.json"): print(f.read_text())
