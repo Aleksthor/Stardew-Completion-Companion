@@ -22,7 +22,12 @@ public sealed class Tracker : INotifyPropertyChanged
         _pickGoals = _goals.Where(goal => goal.Need.Pick > 0).ToLookup(BundleOf);
 
         foreach (var goal in _goals)
-            goal.Have = save.Counts.GetValueOrDefault(goal.Id);
+        {
+            if (!save.Counts.TryGetValue(goal.Id, out var have))
+                continue;
+            goal.Have = have;
+            save.Counts[goal.Id] = goal.Have; // Never more than the goal needs.
+        }
 
         foreach (var bundle in _pickGoals)
             UpdateCovered(bundle);

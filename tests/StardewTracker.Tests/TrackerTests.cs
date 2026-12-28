@@ -171,10 +171,12 @@ public sealed class TrackerTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "progress.json"),
             """["Parsnip|Community Center|Quality Crops Bundle", "Wine|Abandoned JojaMart|The Missing Bundle"]""");
 
-        var tracker = new Tracker(ItemCatalog.Load(), new SaveLibrary(_folder).Current);
+        var save = new SaveLibrary(_folder).Current;
+        var tracker = new Tracker(ItemCatalog.Load(), save);
         var done = tracker.Pages.SelectMany(page => page.Goals).Where(goal => goal.IsDone).Distinct();
 
         Assert.Equal([("Parsnip", 5), ("Wine", 1)], done.Select(goal => (goal.Name, goal.Have)));
+        Assert.Equal([5, 1], save.Counts.Values);
     }
 
     [Fact]
