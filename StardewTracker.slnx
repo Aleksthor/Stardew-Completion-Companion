@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StardewTracker/StardewTracker.csproj" DefaultStartup="true" />
+    <Project Path="src/StardewTracker.Core/StardewTracker.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StardewTracker.Tests/StardewTracker.Tests.csproj" />
+  </Folder>
+</Solution>

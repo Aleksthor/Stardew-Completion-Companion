@@ -1,0 +1,57 @@
+using System.Text.Json.Serialization;
+
+namespace StardewTracker.Core;
+
+public enum Season { Spring, Summer, Fall, Winter }
+
+/// <summary>
+/// What kind of thing an item is. Mining and Artifacts have a page of their own, because they are the same
+/// all year. The rest are tabs inside each season, in this order.
+/// </summary>
+public enum Category { Fishing, Farming, Mining, Artifacts, Foraging, Other }
+
+/// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
+public sealed record GameItem
+{
+    public required string Name { get; init; }
+
+    public required Category Category { get; init; }
+
+    /// <summary>The seasons you can get it in. Empty means it isn't tied to a season.</summary>
+    public IReadOnlyList<Season> Seasons { get; init; } = [];
+
+    /// <summary>Where to get it, such as "Mountain Lake" or "Keg: hops".</summary>
+    public string Where { get; init; } = "";
+
+    /// <summary>The time of day a fish bites. Empty for everything else.</summary>
+    public string Time { get; init; } = "";
+
+    /// <summary>The weather a fish needs: "Sunny", "Rainy" or "Any". Empty for everything else.</summary>
+    public string Weather { get; init; } = "";
+
+    /// <summary>Which picture in the game's item sheet shows it, counted from the top left.</summary>
+    public int? Sprite { get; init; }
+
+    /// <summary>Every place that needs this item.</summary>
+    public required IReadOnlyList<Need> Needs { get; init; }
+}
+
+/// <summary>One place an item is needed, such as a bundle in the Community Center.</summary>
+public sealed record Need
+{
+    /// <summary>The heading it is listed under, such as "Community Center".</summary>
+    [JsonPropertyName("for")]
+    public required string Place { get; init; }
+
+    /// <summary>The part of that place, such as "River Fish Bundle". Can be empty.</summary>
+    public string Part { get; init; } = "";
+
+    /// <summary>Anything else worth knowing, such as "gold quality". Can be empty.</summary>
+    public string Note { get; init; } = "";
+
+    /// <summary>How many of the item it takes.</summary>
+    public int Count { get; init; } = 1;
+
+    /// <summary>How many of the part's items are enough, such as any 5 of 9. Zero means all of them.</summary>
+    public int Pick { get; init; }
+}

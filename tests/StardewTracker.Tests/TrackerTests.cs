@@ -1,0 +1,217 @@
+using StardewTracker.Core;
+using Xunit;
+
+namespace StardewTracker.Tests;
+
+public sealed class TrackerTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory().FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private static GameItem Item(string name, Category category, Season[] seasons, params Need[] needs) =>
+        new() { Name = name, Category = category, Seasons = seasons, Needs = needs };
+
+    private static readonly GameItem[] Items =
+    [
+        Item("Catfish", Category.Fishing, [Season.Spring, Season.Fall],
+            new Need { Place = "Museum" }, new Need { Place = "Community Center", Part = "River Fish Bundle" }),
+        Item("Parsnip", Category.Farming, [Season.Spring], new Need { Place = "Crops", Count = 15 }),
+        Item("Yam", Category.Farming, [Season.Fall], new Need { Place = "Crops", Count = 15 }),
+        Item("Hay", Category.Farming, [], new Need { Place = "Crops" }),
+        Item("Quartz", Category.Mining, [], new Need { Place = "Museum" }),
+        Item("Anchor", Category.Artifacts, [], new Need { Place = "Museum" }),
+    ];
+
+    private Tracker Open(params GameItem[] items) =>
+        new(items.Length > 0 ? items : Items, new SaveLibrary(_folder).Current);
+
+    private static Page PageOf(Tracker tracker, string title) => tracker.Pages.Single(page => page.Title == title);
+
+    [Fact]
+    public void SeasonsComeFirstThenMiningAndArtifactsOnTheirOwn()
+    {
+        var tracker = Open();
+
+        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Any season", "Mining", "Artifacts"],
+            tracker.Pages.Select(page => page.Title));
+        Assert.Equal([3, 0, 3, 0, 1, 1, 1], tracker.Pages.Select(page => page.Total));
+    }
+
+    [Fact]
+    public void ACategoryIsSplitByPlaceWithTheCommunityCenterFirst()
+    {
+        var fishing = PageOf(Open(), "Spring").Categories[0];
+
+        Assert.Equal(["Community Center", "Museum"], fishing.Places.Select(place => place.Title));
+    }
+
+    [Fact]
+    public void ABundleHasItsOwnPartThatCountsAllItsItemsOnEveryTab()
+    {
+        Need Bundle(string part, int pick = 0) => new() { Place = "Community Center", Part = part, Pick = pick };
+        var tracker = Open(
+            Item("Cherry", Category.Farming, [Season.Spring], Bundle("Artisan Bundle", 2)),
+            Item("Apple", Category.Farming, [Season.Fall], Bundle("Artisan Bundle", 2)),
+            Item("Peach", Category.Farming, [Season.Summer], Bundle("Artisan Bundle", 2)),
+            Item("Parsnip", Category.Farming, [Season.Spring], Bundle("Spring Crops Bundle")));
+        var parts = PageOf(tracker, "Spring").Categories[0].Places[0].Parts;
+
+        Assert.Equal(["Artisan Bundle", "Spring Crops Bundle"], parts.Select(part => part.Title));
+        Assert.Equal("Cherry", Assert.Single(parts[0].Goals).Name);
+
+        PageOf(tracker, "Fall").Goals[0].IsDone = true;
+        Assert.Equal("1 / 2 in total", parts[0].WholeProgress);
+        Assert.False(parts[0].IsComplete);
+
+        PageOf(tracker, "Summer").Goals[0].IsDone = true;
+        Assert.True(parts[0].IsComplete);
+        Assert.True(parts[0].Goals[0].IsCovered);
+    }
+
+    [Fact]
+    public void SwitchingSeasonKeepsTheSameCategoryOpen()
+    {
+        var tracker = Open();
+        PageOf(tracker, "Spring").Categories.Single(tab => tab.Category == Category.Farming).IsOpen = true;
+
+        PageOf(tracker, "Fall").IsOpen = true;
+        Assert.Equal("Fall", tracker.OpenPage.Title);
+        Assert.Equal(Category.Farming, tracker.OpenPage.OpenCategory?.Category);
+
+        // Mining has no farming, but going back to a season still remembers it.
+        PageOf(tracker, "Mining").IsOpen = true;
+        Assert.Equal(Category.Mining, tracker.OpenPage.OpenCategory?.Category);
+        PageOf(tracker, "Spring").IsOpen = true;
+        Assert.Equal(Category.Farming, tracker.OpenPage.OpenCategory?.Category);
+        Assert.Single(tracker.Pages, page => page.IsOpen);
+    }
+
+    [Fact]
+    public void DoneInOneSeasonIsDoneInTheOtherButNotForOtherPlaces()
+    {
+        var tracker = Open();
+
+        PageOf(tracker, "Spring").Categories[0].Places[0].Goals[0].IsDone = true;
+
+        Assert.Equal(1, PageOf(tracker, "Fall").Done);
+        Assert.False(PageOf(tracker, "Fall").Categories[0].Places[1].Goals[0].IsDone);
+        Assert.Equal(1, tracker.Done);
+    }
+
+    [Fact]
+    public void ACountedGoalIsDoneAtItsFullCountAndStaysWithinIt()
+    {
+        var goal = PageOf(Open(), "Spring").Categories[1].Goals[0];
+
+        goal.Have = 14;
+        Assert.False(goal.IsDone);
+        Assert.Equal("14 / 15", goal.CountText);
+
+        goal.Have++;
+        goal.Have++;
+        Assert.True(goal.IsDone);
+        Assert.Equal(15, goal.Have);
+        Assert.Equal(15, PageOf(Open(), "Spring").Categories[1].Goals[0].Have);
+
+        goal.IsDone = false;
+        Assert.Equal(0, PageOf(Open(), "Spring").Categories[1].Goals[0].Have);
+    }
+
+    [Fact]
+    public void OnceABundleHasEnoughTheRestCountAsDoneUntilOneIsUndone()
+    {
+        var items = new[] { "Crab", "Clam", "Snail" }.Select(name => Item(name, Category.Fishing, [],
+            new Need { Place = "Community Center", Part = "Crab Pot Bundle", Pick = 2 })).ToArray();
+        var tracker = Open(items);
+        var goals = PageOf(tracker, "Any season").Goals;
+
+        goals[0].IsDone = true;
+        Assert.Equal(1, tracker.Done);
+        goals[1].IsDone = true;
+        Assert.Equal(3, tracker.Done);
+        Assert.False(goals[2].IsDone);
+        Assert.Equal(3, Open(items).Done);
+
+        goals[0].IsDone = false;
+        Assert.Equal(1, tracker.Done);
+    }
+
+    [Fact]
+    public void BoxesAreSortedByWhereToGetTheItem()
+    {
+        var items = new[] { ("Tuna", "River"), ("Sardine", "Ocean"), ("Eel", "River") }.Select(fish =>
+            Item(fish.Item1, Category.Fishing, [], new Need { Place = "Fishing collection" }) with { Where = fish.Item2 });
+
+        var place = PageOf(Open([.. items]), "Any season").Categories[0].Places[0];
+
+        Assert.Equal(["Sardine", "Eel", "Tuna"], place.Goals.Select(goal => goal.Name));
+    }
+
+    [Fact]
+    public void EachSaveHasItsOwnProgressAndTheLastOneOpensAgain()
+    {
+        var model = new AppModel(Items, new SaveLibrary(_folder));
+        PageOf(model.Tracker, "Mining").IsOpen = true;
+        PageOf(model.Tracker, "Mining").Goals[0].IsDone = true;
+        var first = model.CurrentSave;
+
+        model.AddSave("Second farm");
+        Assert.Equal(0, model.Tracker.Done);
+        Assert.Equal("Mining", model.Tracker.OpenPage.Title);
+        PageOf(model.Tracker, "Artifacts").Goals[0].IsDone = true;
+
+        model.CurrentSave = first;
+        Assert.True(PageOf(model.Tracker, "Mining").Goals[0].IsDone);
+        Assert.False(PageOf(model.Tracker, "Artifacts").Goals[0].IsDone);
+
+        model.CurrentSave = model.Saves.Single(save => save.Name == "Second farm");
+        model.CurrentSave.Rename("Beach farm");
+        var next = new AppModel(Items, new SaveLibrary(_folder));
+        Assert.Equal("Beach farm", next.CurrentSave.Name);
+        Assert.True(PageOf(next.Tracker, "Artifacts").Goals[0].IsDone);
+    }
+
+    [Fact]
+    public void DeletingASaveOpensAnotherAndTheLastOneCannotGo()
+    {
+        var model = new AppModel(Items, new SaveLibrary(_folder));
+        model.AddSave("Second farm");
+        Assert.True(model.CanDeleteSave);
+
+        model.DeleteCurrentSave();
+
+        Assert.Equal("Save 1", model.CurrentSave.Name);
+        Assert.False(model.CanDeleteSave);
+        Assert.Throws<InvalidOperationException>(model.DeleteCurrentSave);
+        Assert.Single(new SaveLibrary(_folder).Slots);
+        Assert.Single(Directory.GetFiles(Path.Combine(_folder, "saves", "deleted")));
+    }
+
+    [Fact]
+    public void TicksFromTheFirstVersionBecomeTheFirstSave()
+    {
+        File.WriteAllText(Path.Combine(_folder, "progress.json"),
+            """["Parsnip|Community Center|Quality Crops Bundle", "Wine|Abandoned JojaMart|The Missing Bundle"]""");
+
+        var save = new SaveLibrary(_folder).Current;
+        var tracker = new Tracker(ItemCatalog.Load(), save);
+        var done = tracker.Pages.SelectMany(page => page.Goals).Where(goal => goal.IsDone).Distinct();
+
+        Assert.Equal([("Parsnip", 5), ("Wine", 1)], done.Select(goal => (goal.Name, goal.Have)));
+        Assert.Equal([5, 1], save.Counts.Values);
+    }
+
+    [Fact]
+    public void AnUnreadableSaveIsLeftAlone()
+    {
+        var saves = Directory.CreateDirectory(Path.Combine(_folder, "saves")).FullName;
+        var broken = Path.Combine(saves, "broken.json");
+        File.WriteAllText(broken, "{ not json");
+
+        Open().Pages[0].Goals[0].IsDone = true;
+
+        Assert.Equal("{ not json", File.ReadAllText(broken));
+        Assert.Equal(1, Open().Done);
+    }
+}

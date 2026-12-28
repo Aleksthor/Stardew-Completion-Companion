@@ -1,0 +1,190 @@
+<Window x:Class="StardewTracker.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:StardewTracker"
+        xmlns:core="clr-namespace:StardewTracker.Core;assembly=StardewTracker.Core"
+        Title="Stardew Tracker"
+        Width="1180" Height="800" MinWidth="940" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PageBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="14">
+    <Window.Resources>
+
+        <local:ItemIconConverter x:Key="ItemIcon" />
+
+        <!-- One item: a box you click when it's done. -->
+        <DataTemplate DataType="{x:Type core:Goal}">
+            <ToggleButton IsChecked="{Binding IsDone}" Style="{StaticResource ItemBox}"
+                          ToolTip="{Binding Details}" AutomationProperties.Name="{Binding Name}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- The first letter shows through when there is no icon. -->
+                    <Border Width="52" Height="52" CornerRadius="6" Margin="0,0,10,0" VerticalAlignment="Top"
+                            Background="{StaticResource SlotBrush}">
+                        <Grid>
+                            <TextBlock x:Name="Letter" Text="{Binding Name[0]}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{StaticResource QuietBrush}" Visibility="Collapsed"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image x:Name="Icon" Width="48" Height="48"
+                                   Source="{Binding Item.Sprite, Converter={StaticResource ItemIcon}}"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        </Grid>
+                    </Border>
+
+                    <DockPanel Grid.Column="1" LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34" />
+                        <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
+                            <Border x:Name="WeatherChip" CornerRadius="4" Padding="6,1" Margin="0,0,6,0"
+                                    Background="{StaticResource AnyWeatherBrush}">
+                                <TextBlock x:Name="WeatherText" Text="{Binding Item.Weather}" FontSize="12" />
+                            </Border>
+                            <TextBlock Text="{Binding Item.Time}" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,3,0,0"
+                                    Visibility="{Binding IsCounted, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
+                            <RepeatButton Content="&#x2212;" Style="{StaticResource PlainButton}" Width="26" Height="24"
+                                          Padding="0" Click="OnFewer" AutomationProperties.Name="One less" />
+                            <TextBlock Text="{Binding CountText, Mode=OneWay}" FontWeight="SemiBold" MinWidth="58"
+                                       Margin="8,0" TextAlignment="Center" VerticalAlignment="Center" />
+                            <RepeatButton Content="+" Style="{StaticResource PlainButton}" Width="26" Height="24"
+                                          Padding="0" Click="OnMore" AutomationProperties.Name="One more" />
+                        </StackPanel>
+                        <TextBlock x:Name="RequirementText" DockPanel.Dock="Bottom" Text="{Binding Need.Note}"
+                                   FontSize="12" Foreground="{StaticResource QuietBrush}" TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis" MaxHeight="33" />
+                    </DockPanel>
+                </Grid>
+            </ToggleButton>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Icon" Property="Source" Value="{x:Null}">
+                    <Setter TargetName="Letter" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Item.Weather}" Value="">
+                    <Setter TargetName="FishRow" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Item.Weather}" Value="Any">
+                    <Setter TargetName="WeatherText" Property="Text" Value="Any weather" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Item.Weather}" Value="Sunny">
+                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource SunnyBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Item.Weather}" Value="Rainy">
+                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource RainyBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- One bundle, with its boxes under it. -->
+        <DataTemplate DataType="{x:Type core:PartGroup}">
+            <StackPanel x:Name="Part" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Margin="2,2,0,8"
+                            Visibility="{Binding HasTitle, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
+                    <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="10,0,0,0"
+                               Foreground="{StaticResource QuietBrush}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Goals}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsComplete, Mode=OneWay}" Value="True">
+                    <Setter TargetName="PartTitle" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                    <Setter TargetName="PartProgress" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSettled, Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Part" Property="Visibility" Value="Collapsed" />
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A place that needs items, such as the Community Center. -->
+        <DataTemplate DataType="{x:Type core:PlaceGroup}">
+            <Expander IsExpanded="True" AutomationProperties.Name="{Binding Title}" Foreground="{StaticResource TextBrush}" Margin="0,0,0,14">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
+                        <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Progress}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{StaticResource QuietBrush}" />
+                    </StackPanel>
+                </Expander.Header>
+                <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False" />
+            </Expander>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type core:CategoryTab}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
+                <ItemsControl ItemsSource="{Binding Places}" Margin="0,14,14,0" Focusable="False" />
+            </ScrollViewer>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type core:Page}">
+            <DockPanel>
+                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Categories}" Style="{StaticResource TabRow}"
+                              Margin="0,8,0,0"
+                              Visibility="{Binding HasTabs, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}" />
+                <ContentControl Content="{Binding OpenCategory}" Focusable="False" />
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="20,16,8,8">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,12,12">
+            <CheckBox DockPanel.Dock="Right" Content="Hide what's done" IsChecked="{Binding HideDone}"
+                      Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"
+                      VerticalContentAlignment="Center" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,24,0">
+                <ComboBox ItemsSource="{Binding Saves}" SelectedItem="{Binding CurrentSave}" DisplayMemberPath="Name"
+                          Width="170" VerticalContentAlignment="Center" AutomationProperties.Name="Save" />
+                <Button Content="New" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnNewSave" />
+                <Button Content="Rename" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnRenameSave" />
+                <Button Content="Delete" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnDeleteSave"
+                        IsEnabled="{Binding CanDeleteSave, Mode=OneWay}" />
+            </StackPanel>
+            <TextBlock Text="Stardew Tracker" FontSize="24" FontWeight="Bold" />
+            <TextBlock Text="{Binding Tracker.Progress, Mode=OneWay}" Margin="14,0,0,3" VerticalAlignment="Bottom"
+                       Foreground="{StaticResource QuietBrush}" />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Tracker.SaveError}" TextWrapping="Wrap" Margin="0,0,12,8"
+                   Foreground="{StaticResource ErrorBrush}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Tracker.SaveError}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <Border x:Name="IconsBar" DockPanel.Dock="Top" Background="{StaticResource SlotBrush}" CornerRadius="6"
+                Padding="12,8" Margin="0,0,12,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Choose game folder" Style="{StaticResource PlainButton}" Margin="12,0,0,0"
+                        VerticalAlignment="Center" Click="OnPickGameFolder" />
+                <TextBlock x:Name="IconsText" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Text="The item icons come from your own copy of Stardew Valley, which wasn't found." />
+            </DockPanel>
+        </Border>
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tracker.Pages}" Style="{StaticResource TabRow}"
+                      FontSize="15" />
+        <ContentControl Content="{Binding Tracker.OpenPage}" Focusable="False" />
+    </DockPanel>
+</Window>
