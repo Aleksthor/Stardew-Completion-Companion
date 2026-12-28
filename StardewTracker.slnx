@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/StardewTracker/StardewTracker.csproj" />
+    <Project Path="src/StardewTracker/StardewTracker.csproj" DefaultStartup="true" />
     <Project Path="src/StardewTracker.Core/StardewTracker.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
