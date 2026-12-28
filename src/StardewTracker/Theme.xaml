@@ -125,9 +125,10 @@
 
     <!-- The clickable box for one item. Green when done, pale green when its bundle no longer needs it. -->
     <Style x:Key="ItemBox" TargetType="ToggleButton">
-        <Setter Property="Width" Value="262" />
-        <Setter Property="Height" Value="150" />
-        <Setter Property="Margin" Value="0,0,12,12" />
+        <!-- Boxes in the same row stretch to the tallest one. -->
+        <Setter Property="Width" Value="254" />
+        <Setter Property="MinHeight" Value="84" />
+        <Setter Property="Margin" Value="0,0,8,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
@@ -139,12 +140,12 @@
                     <!-- The thicker bottom edge makes it look like a soft button. -->
                     <Border x:Name="Box" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2,2,2,5"
-                            CornerRadius="18" Padding="11,11,11,8">
+                            CornerRadius="18" Padding="10,10,8,7">
                         <Grid>
                             <ContentPresenter />
-                            <Image x:Name="Heart" Source="/Assets/Tabs/Any season.png" Width="32" Height="32"
+                            <Image x:Name="Heart" Source="/Assets/Tabs/Any season.png" Width="28" Height="28"
                                    RenderOptions.BitmapScalingMode="NearestNeighbor" Visibility="Collapsed"
-                                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-3,-4"
+                                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="34,34,0,0"
                                    RenderTransformOrigin="0.5,0.5">
                                 <Image.RenderTransform>
                                     <ScaleTransform x:Name="HeartSize" />

@@ -27,7 +27,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- The first letter shows through when there is no icon. -->
-                    <Border Width="54" Height="54" CornerRadius="14" Margin="0,0,10,0" VerticalAlignment="Top"
+                    <Border Width="54" Height="54" CornerRadius="14" Margin="0,0,9,0" VerticalAlignment="Top"
                             Background="{StaticResource SlotBrush}">
                         <Grid>
                             <TextBlock x:Name="Letter" Text="{Binding Name[0]}" FontSize="26" FontWeight="ExtraBold"
@@ -43,7 +43,7 @@
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Name}" FontSize="15" FontWeight="ExtraBold"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
-                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" />
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="54" />
                         <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
                             <Border x:Name="WeatherChip" CornerRadius="9" Padding="8,1" Margin="0,0,6,0"
                                     Background="{StaticResource AnyWeatherBrush}">
@@ -62,7 +62,7 @@
                         </StackPanel>
                         <TextBlock x:Name="RequirementText" DockPanel.Dock="Bottom" Text="{Binding Need.Note}"
                                    FontSize="12" Foreground="{StaticResource QuietBrush}" TextWrapping="Wrap"
-                                   TextTrimming="CharacterEllipsis" MaxHeight="34" />
+                                   TextTrimming="CharacterEllipsis" MaxHeight="34" Margin="0,3,0,0" />
                     </DockPanel>
                 </Grid>
             </ToggleButton>
@@ -87,22 +87,29 @@
 
         <!-- One bundle, with its boxes under it. -->
         <DataTemplate DataType="{x:Type core:PartGroup}">
-            <StackPanel x:Name="Part" Margin="0,0,0,8">
-                <StackPanel Orientation="Horizontal" Margin="2,2,0,8"
-                            Visibility="{Binding HasTitle, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
-                    <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
-                    <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="10,0,0,0" VerticalAlignment="Center"
-                               Foreground="{StaticResource QuietBrush}" />
-                </StackPanel>
-                <ItemsControl ItemsSource="{Binding Goals}" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
+            <!-- The soft card around a bundle shows which boxes belong together when bundles share a row. -->
+            <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="10,8,2,2">
+                <DockPanel>
+                    <StackPanel x:Name="PartHeading" DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,8,6">
+                        <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
+                        <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
+                                   VerticalAlignment="Center" Foreground="{StaticResource QuietBrush}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Goals}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasTitle, Mode=OneWay}" Value="False">
+                    <Setter TargetName="PartHeading" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Part" Property="Background" Value="Transparent" />
+                    <Setter TargetName="Part" Property="Padding" Value="0" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsComplete, Mode=OneWay}" Value="True">
                     <Setter TargetName="PartTitle" Property="Foreground" Value="{StaticResource DoneTextBrush}" />
                     <Setter TargetName="PartProgress" Property="Foreground" Value="{StaticResource DoneTextBrush}" />
@@ -129,7 +136,13 @@
                                    Foreground="{StaticResource QuietBrush}" />
                     </StackPanel>
                 </Expander.Header>
-                <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False" />
+                <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <local:PackedRowsPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
             </Expander>
         </DataTemplate>
 
