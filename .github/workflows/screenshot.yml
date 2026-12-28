@@ -47,13 +47,17 @@ jobs:
           from pywinauto.keyboard import send_keys
           print(win.rectangle())
           from pywinauto import mouse
-          def wheel(n): mouse.scroll(coords=(1100, 600), wheel_dist=-n); time.sleep(.8)
+          def wheel(n):
+              for _ in range(abs(n)): mouse.scroll(coords=(1100, 600), wheel_dist=-1 if n > 0 else 1)
+              time.sleep(.8)
           from pywinauto import mouse
-          def wheel(n): mouse.scroll(coords=(1100, 600), wheel_dist=-n); time.sleep(.8)
-          click('RadioButton','Foraging'); wheel(28); shot('1-every-season')
-          send_keys('^f'); send_keys('fish{SPACE}taco'); time.sleep(1); wheel(40)
+          def wheel(n):
+              for _ in range(abs(n)): mouse.scroll(coords=(1100, 600), wheel_dist=-1 if n > 0 else 1)
+              time.sleep(.8)
+          click('RadioButton','Foraging'); wheel(34); shot('1-every-season')
+          send_keys('^f'); send_keys('fish{SPACE}taco'); time.sleep(1); wheel(60)
           click('Button','Fish Taco'); shot('2-dish')
-          wheel(-40)
+          wheel(-60)
           click('Button','Tuna'); shot('3-tuna-stays')
           mouse.move(coords=(760, 610)); time.sleep(1.5); shot('4-corn-tip')
           app.kill()
