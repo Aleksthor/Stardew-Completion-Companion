@@ -10,6 +10,8 @@ A season shows everything to collect in it, whatever it is for, so you don't for
 
 **Rarecrows** has all eight, including the four that don't come from a festival.
 
+Seasons, places and weather are colored tags, with one color for each kind of place, such as ocean, river, lake, mines or desert. When a box has no room for all its places, the last tag says how many more there are, and pointing at the box shows them.
+
 **Cooking** has every recipe, with what it is cooked from and how you learn it. Tick a dish when you have made it. Its ingredients then count as collected, unless you had counted them already.
 
 The search bar at the top of the menu looks through every section at once, for items, ingredients, places and bundles. You can tick what it finds right there. Press **Ctrl+F** to start typing and **Esc** to go back.
