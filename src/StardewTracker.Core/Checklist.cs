@@ -13,8 +13,10 @@ public abstract class Checklist : INotifyPropertyChanged
         {
             goal.PropertyChanged += (_, change) =>
             {
-                if (change.PropertyName == nameof(Goal.IsSettled))
-                    Notify(nameof(Progress));
+                if (change.PropertyName != nameof(Goal.IsSettled))
+                    return;
+                Notify(nameof(Progress));
+                Notify(nameof(IsSettled));
             };
         }
     }
@@ -30,6 +32,9 @@ public abstract class Checklist : INotifyPropertyChanged
     public int Done => Goals.Count(goal => goal.IsSettled);
 
     public string Progress => $"{Done} / {Total}";
+
+    /// <summary>Nothing left to do in this list.</summary>
+    public bool IsSettled => Done == Total;
 
     protected void Notify(string property) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));

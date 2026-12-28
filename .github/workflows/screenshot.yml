@@ -43,7 +43,7 @@ jobs:
               [c for c in win.descendants(control_type=kind) if c.window_text() == name][nth].click_input(); time.sleep(0.7)
           def shot(name): ImageGrab.grab().save(f"shots/{name}.png")
           click("RadioButton", "Farming")
-          click('Button','Cherry'); shot('1-spring-farming')
+          click('Button','Cherry'); click('Button','Apricot'); click('CheckBox',"Hide what's done"); shot('1-spring-farming')
           click('RadioButton','Any season'); click('RadioButton','Fishing'); shot('2-any-fishing')
           click('RadioButton','Artifacts'); shot('3-artifacts')
           app.kill()

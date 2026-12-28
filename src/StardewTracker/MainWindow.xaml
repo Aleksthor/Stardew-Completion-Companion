@@ -84,7 +84,7 @@
 
         <!-- One bundle, with its boxes under it. -->
         <DataTemplate DataType="{x:Type core:PartGroup}">
-            <StackPanel Margin="0,0,0,8">
+            <StackPanel x:Name="Part" Margin="0,0,0,8">
                 <StackPanel Orientation="Horizontal" Margin="2,2,0,8"
                             Visibility="{Binding HasTitle, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
                     <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontWeight="SemiBold" />
@@ -104,6 +104,14 @@
                     <Setter TargetName="PartTitle" Property="Foreground" Value="{StaticResource AccentBrush}" />
                     <Setter TargetName="PartProgress" Property="Foreground" Value="{StaticResource AccentBrush}" />
                 </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsSettled, Mode=OneWay}" Value="True" />
+                        <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Part" Property="Visibility" Value="Collapsed" />
+                </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
