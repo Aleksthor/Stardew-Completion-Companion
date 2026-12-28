@@ -69,9 +69,12 @@ public sealed class PartGroup : Checklist
 {
     private readonly IReadOnlyList<Goal> _whole;
     private readonly int _needed;
+    private readonly string? _place;
 
-    public PartGroup(string part, IEnumerable<Goal> goals, IEnumerable<Goal> whole) : base(part, goals)
+    /// <param name="place">Shown next to the title instead of the progress, for lists that mix several places.</param>
+    public PartGroup(string part, IEnumerable<Goal> goals, IEnumerable<Goal> whole, string? place = null) : base(part, goals)
     {
+        _place = place;
         _whole = whole.ToList();
         _needed = _whole[0].Need.Pick > 0 ? _whole[0].Need.Pick : _whole.Count;
         foreach (var goal in _whole)
@@ -85,6 +88,9 @@ public sealed class PartGroup : Checklist
     public bool IsComplete => WholeDone == _needed;
 
     public string WholeProgress => $"{WholeDone} / {_needed} in total";
+
+    /// <summary>The small text after the title.</summary>
+    public string Caption => _place ?? WholeProgress;
 
     private int WholeDone => Math.Min(_whole.Count(goal => goal.IsDone), _needed);
 
@@ -100,6 +106,7 @@ public sealed class PartGroup : Checklist
         if (change.PropertyName != nameof(Goal.IsDone))
             return;
         Notify(nameof(WholeProgress));
+        Notify(nameof(Caption));
         Notify(nameof(IsComplete));
     }
 }

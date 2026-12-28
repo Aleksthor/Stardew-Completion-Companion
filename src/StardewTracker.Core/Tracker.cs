@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 
 namespace StardewTracker.Core;
 
@@ -6,6 +7,10 @@ namespace StardewTracker.Core;
 public sealed class Tracker : INotifyPropertyChanged
 {
     private static readonly Category[] SeasonalCategories = [Category.Fishing, Category.Farming, Category.Foraging];
+
+    // Puts 2,500g before 10,000g.
+    private static readonly StringComparer ByName =
+        StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
 
     private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
@@ -113,7 +118,7 @@ public sealed class Tracker : INotifyPropertyChanged
         var groups = found.Take(SearchResults.Most)
             .GroupBy(goal => (goal.Item.Category, Title: MenuSpotOf(goal.Item)))
             .OrderBy(group => group.Key.Category)
-            .Select(group => new PlaceGroup(group.Key.Title, BuildParts(group, PlaceAndPart)))
+            .Select(group => new PlaceGroup(group.Key.Title, BuildMixedParts(group)))
             .ToList();
         return new SearchResults(text.Trim(), found.Count, groups);
     }
@@ -126,9 +131,6 @@ public sealed class Tracker : INotifyPropertyChanged
             return category;
         return item.Seasons.Count == 0 ? $"{category} in every season" : $"{category} in {string.Join(", ", item.Seasons)}";
     }
-
-    private static string PlaceAndPart((string Place, string Part) key) =>
-        key.Part.Length == 0 ? key.Place : $"{key.Place}: {key.Part}";
 
     private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
     {
@@ -145,19 +147,30 @@ public sealed class Tracker : INotifyPropertyChanged
         .GroupBy(goal => goal.Need.Place)
         .OrderBy(group => group.Key != "Community Center")
         .ThenBy(group => group.Key, StringComparer.Ordinal)
-        .Select(group => new PlaceGroup(group.Key, BuildParts(group, key => key.Part)))
+        .Select(group => new PlaceGroup(group.Key, BuildParts(group)))
         .ToList();
 
-    private List<PartGroup> BuildParts(IEnumerable<Goal> goals, Func<(string Place, string Part), string> titleOf) => goals
+    private List<PartGroup> BuildParts(IEnumerable<Goal> goals) => goals
         .GroupBy(PartOf)
-        .OrderBy(group => titleOf(group.Key), StringComparer.Ordinal)
-        .Select(group => new PartGroup(titleOf(group.Key), InOrder(group), _parts[group.Key]))
+        .OrderBy(group => group.Key.Part, StringComparer.Ordinal)
+        .Select(group => new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key]))
+        .ToList();
+
+    /// <summary>The parts of several places together, each saying which place it belongs to.</summary>
+    private List<PartGroup> BuildMixedParts(IEnumerable<Goal> goals) => goals
+        .GroupBy(PartOf)
+        .OrderBy(group => group.Key.Place != "Community Center")
+        .ThenBy(group => group.Key.Place, StringComparer.Ordinal)
+        .ThenBy(group => group.Key.Part, StringComparer.Ordinal)
+        .Select(group => group.Key.Part.Length == 0
+            ? new PartGroup(group.Key.Place, InOrder(group), _parts[group.Key])
+            : new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key], group.Key.Place))
         .ToList();
 
     /// <summary>By where to get the item. Dishes stay as they are listed: by friend, skill or date on TV.</summary>
     private static IEnumerable<Goal> InOrder(IEnumerable<Goal> goals) => goals
         .OrderBy(goal => goal.Item.Category == Category.Cooking ? "" : goal.Item.Where, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(goal => goal.Item.Category == Category.Cooking ? "" : goal.Name, StringComparer.OrdinalIgnoreCase);
+        .ThenBy(goal => goal.Item.Category == Category.Cooking ? "" : goal.Name, ByName);
 
     private static (string Place, string Part) PartOf(Goal goal) => (goal.Need.Place, goal.Need.Part);
 

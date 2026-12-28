@@ -145,12 +145,12 @@ public sealed class TrackerTests : IDisposable
     [Fact]
     public void BoxesAreSortedByWhereToGetTheItem()
     {
-        var items = new[] { ("Tuna", "River"), ("Sardine", "Ocean"), ("Eel", "River") }.Select(fish =>
+        var items = new[] { ("Tuna 10", "River"), ("Sardine", "Ocean"), ("Tuna 9", "River") }.Select(fish =>
             Item(fish.Item1, Category.Fishing, [], new Need { Place = "Fishing collection" }) with { Where = fish.Item2 });
 
         var place = PageOf(Open([.. items]), "Winter").Categories[0].Places[0];
 
-        Assert.Equal(["Sardine", "Eel", "Tuna"], place.Goals.Select(goal => goal.Name));
+        Assert.Equal(["Sardine", "Tuna 9", "Tuna 10"], place.Goals.Select(goal => goal.Name));
     }
 
     [Fact]
@@ -173,7 +173,8 @@ public sealed class TrackerTests : IDisposable
         Assert.Equal(["Fishing in Spring, Fall", "Mining", "Artifacts"], results.Groups.Select(group => group.Title));
 
         var catfish = Assert.Single(tracker.Search("CAT").Groups);
-        Assert.Equal(["Community Center: River Fish Bundle", "Museum"], catfish.Parts.Select(part => part.Title));
+        Assert.Equal(["River Fish Bundle", "Museum"], catfish.Parts.Select(part => part.Title));
+        Assert.Equal(["Community Center", "0 / 1 in total"], catfish.Parts.Select(part => part.Caption));
         catfish.Goals[0].IsDone = true;
         Assert.Equal("1 / 2", catfish.Progress);
         Assert.Equal(1, PageOf(tracker, "Fall").Done);

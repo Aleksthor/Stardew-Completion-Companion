@@ -96,11 +96,16 @@
             <!-- The soft card around a bundle shows which boxes belong together when bundles share a row. -->
             <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="5,8,0,0">
                 <DockPanel>
-                    <StackPanel x:Name="PartHeading" DockPanel.Dock="Top" Orientation="Horizontal" Margin="9,0,8,6">
-                        <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
-                        <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
-                                   VerticalAlignment="Center" Foreground="{StaticResource QuietBrush}" />
-                    </StackPanel>
+                    <!-- Never wider than one box, because a wider card would break the columns. -->
+                    <Border x:Name="PartHeading" DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="9,0,4,6"
+                            MaxWidth="{Binding (local:PackedRowsPanel.BoxWidth), RelativeSource={RelativeSource Self}}">
+                        <DockPanel>
+                            <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
+                            <TextBlock x:Name="PartProgress" Text="{Binding Caption, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                       Foreground="{StaticResource QuietBrush}" />
+                        </DockPanel>
+                    </Border>
                     <!-- The last box in a row has a wide right margin, which hangs outside the card. -->
                 <ItemsControl Margin="0,0,-11,0" ItemsSource="{Binding Goals}" Focusable="False">
                         <ItemsControl.ItemsPanel>
