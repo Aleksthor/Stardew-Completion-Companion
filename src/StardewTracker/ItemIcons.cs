@@ -24,6 +24,9 @@ public static class ItemIcons
 
     public static bool AreLoaded => _sheet is not null;
 
+    /// <summary>Where the game was found, or null when it wasn't.</summary>
+    public static string? GameFolder { get; private set; }
+
     /// <summary>Looks for the game where it is usually installed.</summary>
     public static void FindGame()
     {
@@ -70,6 +73,22 @@ public static class ItemIcons
         return Icons[sprite] = icon;
     }
 
+    /// <summary>Reads one of the game's pictures. Throws when it is missing or can't be read.</summary>
+    internal static BitmapSource ReadSheet(string path)
+    {
+        var texture = GameTexture.Read(File.ReadAllBytes(path));
+
+        // The game stores red first and Windows wants blue first.
+        var pixels = texture.Pixels;
+        for (var i = 0; i < pixels.Length; i += 4)
+            (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
+
+        var sheet = BitmapSource.Create(texture.Width, texture.Height, 96, 96, PixelFormats.Pbgra32,
+            null, pixels, texture.Width * 4);
+        sheet.Freeze();
+        return sheet;
+    }
+
     private static bool TryLoad(string folder)
     {
         try
@@ -78,18 +97,11 @@ public static class ItemIcons
             if (!File.Exists(path))
                 return false;
 
-            var texture = GameTexture.Read(File.ReadAllBytes(path));
-            if (texture.Width < IconSize)
+            var sheet = ReadSheet(path);
+            if (sheet.PixelWidth < IconSize)
                 return false;
 
-            // The game stores red first and Windows wants blue first.
-            var pixels = texture.Pixels;
-            for (var i = 0; i < pixels.Length; i += 4)
-                (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
-
-            var sheet = BitmapSource.Create(texture.Width, texture.Height, 96, 96, PixelFormats.Pbgra32,
-                null, pixels, texture.Width * 4);
-            sheet.Freeze();
+            GameFolder = folder;
             _sheet = sheet;
             Icons.Clear();
             return true;

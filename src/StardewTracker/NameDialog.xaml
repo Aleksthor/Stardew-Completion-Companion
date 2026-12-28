@@ -4,10 +4,10 @@
         Width="360" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource PageBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="Segoe UI" FontSize="14">
+        FontFamily="{StaticResource BodyFont}" FontSize="14">
     <StackPanel Margin="18">
-        <TextBlock Text="Name" Margin="0,0,0,6" />
-        <TextBox x:Name="NameBox" Padding="6,5" MaxLength="40" AutomationProperties.Name="Name"
+        <TextBlock Text="Name" FontWeight="ExtraBold" Margin="0,0,0,6" />
+        <TextBox x:Name="NameBox" Padding="8,6" BorderBrush="{StaticResource PinkBrush}" Foreground="{StaticResource TextBrush}" MaxLength="40" AutomationProperties.Name="Name"
                  TextChanged="OnNameChanged" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="OkButton" Content="OK" IsDefault="True" Style="{StaticResource PlainButton}"
