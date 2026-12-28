@@ -33,6 +33,12 @@ public sealed class Goal(GameItem item, Need need) : INotifyPropertyChanged
     /// <summary>True when it takes more than one, so the box needs a counter.</summary>
     public bool IsCounted => Need.Count > 1;
 
+    /// <summary>With both of these, the box has one line left for where to get it.</summary>
+    public bool HasNoteAndCounter => IsCounted && Need.Note.Length > 0;
+
+    /// <summary>False for a fish with a counter, because its weather takes the note's place.</summary>
+    public bool HasRoomForNote => Need.Note.Length > 0 && !(IsCounted && Item.Weather.Length > 0);
+
     /// <summary>How many you have, from zero to what it takes.</summary>
     public int Have
     {

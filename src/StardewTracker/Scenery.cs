@@ -8,7 +8,8 @@ using StardewTracker.Core;
 namespace StardewTracker;
 
 /// <summary>
-/// The picture behind each page. Every page has a painted scene, which the player can swap for a picture of their own.
+/// The picture behind each page: the farm made from the player's own game, or a painted scene when there is none.
+/// The player can swap either for a picture of their own.
 /// </summary>
 public static class Scenery
 {
@@ -26,9 +27,12 @@ public static class Scenery
     {
         if (Loaded.TryGetValue(page, out var scene))
             return scene;
-        return Loaded[page] = ReadOwnPicture(page) ?? new BitmapImage(
+        return Loaded[page] = ReadOwnPicture(page) ?? FarmPainter.Paint(page) ?? new BitmapImage(
             new Uri($"pack://application:,,,/Assets/Scenes/{Uri.EscapeDataString(page)}.png"));
     }
+
+    /// <summary>Forgets every picture, so they are made again from a newly chosen game folder.</summary>
+    public static void Reload() => Loaded.Clear();
 
     public static bool HasOwnPicture(string page) => File.Exists(OwnPicturePath(page));
 

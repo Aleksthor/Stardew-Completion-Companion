@@ -83,9 +83,14 @@ public partial class MainWindow : Window
             return;
 
         if (ItemIcons.UseFolder(dialog.FolderName))
+        {
+            Scenery.Reload();
             ShowModel();
+        }
         else
+        {
             IconsText.Text = @"There are no readable icons in that folder. Pick the one that has Content\Maps inside it.";
+        }
     }
 
     private void OnNewSave(object sender, RoutedEventArgs e)
