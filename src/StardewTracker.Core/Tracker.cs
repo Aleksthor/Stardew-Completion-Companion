@@ -10,7 +10,8 @@ public sealed class Tracker : INotifyPropertyChanged
     private const string Dishes = "Cooking collection";
     private const string Ingredients = "Cooking ingredients";
 
-    private static readonly Category[] SeasonalCategories = [Category.Fishing, Category.Farming, Category.Foraging];
+    private static readonly Category[] SeasonalCategories =
+        [Category.Fishing, Category.Farming, Category.Foraging, Category.Festivals];
 
     // Puts 2,500g before 10,000g.
     private static readonly StringComparer ByName =
@@ -55,8 +56,9 @@ public sealed class Tracker : INotifyPropertyChanged
             new PageGroup("Seasons", [.. Enum.GetValues<Season>().Select(season =>
                 BuildPage(season.ToString(), SeasonalCategories,
                     item => item.Seasons.Count == 0 || item.Seasons.Contains(season)))]),
-            new PageGroup("All year", [.. Enum.GetValues<Category>().Except(SeasonalCategories).Select(category =>
-                BuildPage(CategoryTab.TitleOf(category), [category]))]),
+            new PageGroup("All year", [.. Enum.GetValues<Category>()
+                .Where(category => category == Category.Festivals || !SeasonalCategories.Contains(category))
+                .Select(category => BuildPage(CategoryTab.TitleOf(category), [category]))]),
         ];
         Pages = [.. Menu.SelectMany(group => group.Pages)];
 
@@ -119,7 +121,7 @@ public sealed class Tracker : INotifyPropertyChanged
         // Names come first, so they aren't what is left out when there are too many.
         var found = _goals
             .Where(goal => words.All(word => Has(goal.Name, word) || Has(goal.Item.Where, word)
-                || Has(goal.Need.Place, word) || Has(goal.Need.Part, word) || Has(goal.Need.Note, word)))
+                || (goal.Item.Festival is { } festival && Has(festival.Title, word)) || Has(goal.Need.Place, word) || Has(goal.Need.Part, word) || Has(goal.Need.Note, word)))
             .OrderByDescending(goal => words.All(word => Has(goal.Name, word)))
             .ToList();
         var groups = found.Take(SearchResults.Most)
@@ -135,12 +137,13 @@ public sealed class Tracker : INotifyPropertyChanged
     {
         var whole = _parts[(place, part)];
         var spots = whole
-            .GroupBy(goal => (goal.Item.Category, When: SeasonsOf(goal.Item)))
+            .GroupBy(goal => (goal.Item.Category, When: goal.Item.Festival?.Title ?? SeasonsOf(goal.Item)))
             .OrderBy(group => group.Key.Category)
             .ThenBy(group => group.First().Item.Seasons.Select(season => (int)season).DefaultIfEmpty(int.MaxValue).First())
+            .ThenBy(group => group.First().Item.Festival?.Day)
             .Select(group => new PartGroup(CategoryTab.TitleOf(group.Key.Category), InOrder(group), whole, group.Key.When))
             .ToList();
-        return new BundleView(new PartGroup(part, whole, whole), spots);
+        return new BundleView(new PartGroup(part.Length > 0 ? part : place, whole, whole), spots);
     }
 
     private static string SeasonsOf(GameItem item) =>
@@ -155,26 +158,40 @@ public sealed class Tracker : INotifyPropertyChanged
 
     private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
     {
-        var categories = _goals
-            .Where(goal => shown.Contains(goal.Item.Category) && (belongs is null || belongs(goal.Item)))
-            .GroupBy(goal => goal.Item.Category)
-            .OrderBy(group => group.Key)
-            .Select(group => new CategoryTab(group.Key, BuildSections(group)))
+        var categories = shown
+            .Select(category => (Category: category, Goals: _goals
+                .Where(goal => BelongsIn(category, goal.Item) && (belongs is null || belongs(goal.Item))).ToList()))
+            .Where(tab => tab.Goals.Count > 0)
+            .Select(tab => new CategoryTab(tab.Category, BuildSections(tab.Category, tab.Goals, isSeason: belongs is not null)))
             .ToList();
         return new Page(title, categories);
     }
 
+    /// <summary>Fish that only a festival has are listed with it too, and not just under fishing.</summary>
+    private static bool BelongsIn(Category category, GameItem item) =>
+        item.Category == category || (category == Category.Festivals && item.Festival is not null);
+
     /// <summary>In a season, what you could miss comes first and what is there all year goes below it.</summary>
-    private List<Section> BuildSections(IGrouping<Category, Goal> goals)
+    private List<Section> BuildSections(Category category, IReadOnlyList<Goal> goals, bool isSeason)
     {
-        if (!SeasonalCategories.Contains(goals.Key))
-            return [new Section("", BuildPlaces(goals))];
+        Func<IEnumerable<Goal>, List<PlaceGroup>> build = category == Category.Festivals ? BuildFestivals : BuildPlaces;
+        if (!isSeason)
+            return [new Section("", build(goals))];
         return goals
             .GroupBy(goal => goal.Item.Seasons.Count == 0)
             .OrderBy(group => group.Key)
-            .Select(group => new Section(group.Key ? "Every season" : "Seasonal", BuildPlaces(group)))
+            .Select(group => new Section(group.Key ? "Every season" : "Seasonal", build(group)))
             .ToList();
     }
+
+    /// <summary>One group for each festival in the order of the year, and what comes from elsewhere at the end.</summary>
+    private List<PlaceGroup> BuildFestivals(IEnumerable<Goal> goals) => goals
+        .GroupBy(goal => goal.Item.Festival)
+        .OrderBy(group => group.Key is null)
+        .ThenBy(group => group.Key?.Season)
+        .ThenBy(group => group.Key?.Day)
+        .Select(group => new PlaceGroup(group.Key?.Title ?? "Not from a festival", BuildMixedParts(group)))
+        .ToList();
 
     private List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
         .GroupBy(goal => goal.Need.Place)
@@ -196,7 +213,7 @@ public sealed class Tracker : INotifyPropertyChanged
         .ThenBy(group => group.Key.Place, StringComparer.Ordinal)
         .ThenBy(group => group.Key.Part, StringComparer.Ordinal)
         .Select(group => group.Key.Part.Length == 0
-            ? new PartGroup(group.Key.Place, InOrder(group), _parts[group.Key])
+            ? new PartGroup(group.Key.Place, InOrder(group), _parts[group.Key]) { CanOpen = true }
             : new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key], group.Key.Place) { CanOpen = true })
         .ToList();
 

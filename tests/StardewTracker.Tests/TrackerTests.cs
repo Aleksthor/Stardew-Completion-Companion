@@ -35,9 +35,9 @@ public sealed class TrackerTests : IDisposable
         var tracker = Open();
 
         Assert.Equal(["Seasons", "All year"], tracker.Menu.Select(group => group.Title));
-        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Mining", "Artifacts", "Animals", "Artisan goods", "Other", "Cooking"],
+        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Mining", "Artifacts", "Animals", "Artisan goods", "Other", "Festivals", "Cooking"],
             tracker.Pages.Select(page => page.Title));
-        Assert.Equal([4, 1, 4, 1, 1, 1, 0, 0, 1, 0], tracker.Pages.Select(page => page.Total));
+        Assert.Equal([4, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0], tracker.Pages.Select(page => page.Total));
     }
 
     [Fact]
@@ -280,6 +280,35 @@ public sealed class TrackerTests : IDisposable
         PageOf(model.Tracker, "Mining").IsOpen = true;
         Assert.Null(model.Bundle);
         Assert.True(model.IsHidingDone);
+    }
+
+    [Fact]
+    public void FestivalsAreInTheOrderOfTheYearAndAlsoInTheirSeason()
+    {
+        Festival At(string name, Season season, int day, int last = 0) => new() { Name = name, Season = season, Day = day, LastDay = last };
+        Need rarecrow = new() { Place = "Rarecrows" };
+        var market = At("Night Market", Season.Winter, 15, 17);
+        var tracker = Open(
+            Item("Blobfish", Category.Fishing, [Season.Winter], new Need { Place = "Fishing collection" }) with { Festival = market },
+            Item("Rarecrow #3", Category.Festivals, [], rarecrow),
+            Item("Rarecrow #4", Category.Festivals, [Season.Winter], rarecrow) with { Festival = At("Festival of Ice", Season.Winter, 8) },
+            Item("Rarecrow #1", Category.Festivals, [Season.Fall], rarecrow) with { Festival = At("Fair", Season.Fall, 16) });
+
+        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "Night Market, Winter 15 to 17", "Not from a festival"],
+            PageOf(tracker, "Festivals").Categories[0].Sections[0].Places.Select(place => place.Title));
+
+        var winter = PageOf(tracker, "Winter");
+        Assert.Equal([Category.Fishing, Category.Festivals], winter.Categories.Select(tab => tab.Category));
+        Assert.Equal(["Seasonal", "Every season"], winter.Categories[1].Sections.Select(section => section.Title));
+        Assert.Equal(3, winter.Total);
+
+        winter.Categories[0].Goals[0].IsDone = true;
+        Assert.Equal(1, PageOf(tracker, "Festivals").Done);
+        Assert.Equal(1, tracker.Search("night market").Groups[0].Done);
+
+        var all = tracker.ShowBundle("Rarecrows", "");
+        Assert.Equal("Rarecrows", all.Whole.Title);
+        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "every season"], all.Spots.Select(spot => spot.Caption));
     }
 
     [Fact]

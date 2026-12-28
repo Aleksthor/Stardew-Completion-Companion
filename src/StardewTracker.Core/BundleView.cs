@@ -1,7 +1,7 @@
 namespace StardewTracker.Core;
 
 /// <summary>
-/// Everything one bundle takes, whichever pages its items are on. The boxes are the same goals the pages show,
+/// Everything one bundle or collection takes, whichever pages its items are on. The boxes are the same goals the pages show,
 /// so ticking one here ticks it there.
 /// </summary>
 public sealed class BundleView

@@ -37,7 +37,7 @@
                                        Foreground="{StaticResource PinkLineBrush}" Visibility="Collapsed"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image x:Name="Icon" Width="48" Height="48"
-                                   Source="{Binding Item.Sprite, Converter={StaticResource ItemIcon}}"
+                                   Source="{Binding Item, Converter={StaticResource ItemIcon}}"
                                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
                         </Grid>
                     </Border>
@@ -221,7 +221,7 @@
                     <TextBlock x:Name="BundleTitle" Text="{Binding Whole.Title}" FontFamily="{StaticResource TitleFont}" FontSize="26"
                                FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
                     <StackPanel Margin="14,0,0,0">
-                        <TextBlock Text="{Binding Whole.Place}" FontWeight="SemiBold" FontSize="12.5" />
+                        <TextBlock x:Name="BundlePlace" Text="{Binding Whole.Place}" FontWeight="SemiBold" FontSize="12.5" />
                         <TextBlock Foreground="{StaticResource QuietBrush}" FontSize="12.5">
                             <Run Text="{Binding Whole.WholeProgress, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding Rule, Mode=OneWay}" />
                         </TextBlock>
@@ -238,6 +238,10 @@
                 </ScrollViewer>
             </DockPanel>
             <DataTemplate.Triggers>
+                <!-- A collection that isn't split up has its place as the title already. -->
+                <DataTrigger Binding="{Binding Whole.Part}" Value="">
+                    <Setter TargetName="BundlePlace" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Whole.IsComplete, Mode=OneWay}" Value="True">
                     <Setter TargetName="BundleTitle" Property="Foreground" Value="{StaticResource DoneTextBrush}" />
                 </DataTrigger>

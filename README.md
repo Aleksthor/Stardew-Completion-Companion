@@ -2,9 +2,11 @@
 
 A Windows desktop app that tracks what you still need to complete Stardew Valley. Built with C#, WPF and .NET 10.
 
-The menu on the left has a section for each season, with checklists for fishing, farming and foraging. Each checklist starts with what is **Seasonal**. Things you can get all year, such as Chub or Seaweed, are below that under **Every season**. What doesn't depend on the season has sections of its own: mining, artifacts, animals, artisan goods, other things like clay and wood, and cooking.
+The menu on the left has a section for each season, with checklists for fishing, farming, foraging and festivals. Each checklist starts with what is **Seasonal**. Things you can get all year, such as Chub or Seaweed, are below that under **Every season**. What doesn't depend on the season has sections of its own: mining, artifacts, animals, artisan goods, other things like clay and wood, festivals, and cooking.
 
 A season shows everything to collect in it, whatever it is for, so you don't forget anything: bundles, collections, and **Cooking ingredients**. Those say which dishes they are for and how many it takes to make every dish once. Ingredients that don't depend on the season, such as milk, cheese and flour, are in Animals, Artisan goods and Other.
+
+**Festivals** has what completing the game needs from the festivals, in the order of the year with the dates: rarecrows, recipes, a Stardrop, the fish of the Night Market, and what earns an achievement. The rarecrows that don't come from a festival are at the end. Festivals without anything like that are left out: the Desert Festival, Trout Derby, Moonlight Jellies and Winter Star.
 
 **Cooking** has every recipe, with what it is cooked from and how you learn it. Tick a dish when you have made it. Its ingredients then count as collected, unless you had counted them already.
 
@@ -14,7 +16,7 @@ Everything is split by where the items are needed, such as the Community Center,
 
 Every item is a box that shows where to get it, and for fish the weather and time of day. Bundles in the Community Center have a heading each, with how far along the whole bundle is.
 
-Click a bundle's name to see everything it takes in one place, with the season for each item. **Back** or **Esc** returns to where you were.
+Click the name of a bundle, or of the Rarecrows, to see everything it takes in one place, with the season for each item. **Back** or **Esc** returns to where you were.
 
 Click a box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item, and dishes by how you learn the recipe.
 
@@ -46,6 +48,7 @@ The icons are read from your own copy of Stardew Valley, so the app doesn't incl
 - What Willy's boat, the obelisks, Pam's house and the Island Field Office need was also written by hand.
 - The year and day that The Queen of Sauce first shows a recipe come from there too. The show repeats older recipes on Wednesdays.
 - Ingredients of ingredients are included: a Fish Taco takes a Tortilla, so it counts one Corn. The extra Fried Egg and Maki Roll for the Chef's Bundle are not.
+- The rarecrows and recipes sold at festivals, the Stardrop and the achievements are in that data too. Dates, and what it leaves out, come from guides: [festival calendar](https://www.destructoid.com/stardew-valley-festival-calendar-unique-items-from-each-festival/), [Fair](https://www.destructoid.com/complete-stardew-valley-fair-guide-how-to-get-star-tokens-and-rewards/), [Grange Display](https://gamerant.com/stardew-valley-fair-guide/), [Spirit's Eve](https://bisecthosting.com/blog/stardew-valley-spirits-eve-halloween-event-guide-haunted-maze-items), [Luau](https://shockbyte.com/blog/what-to-bring-to-the-stardew-valley-luau), [SquidFest](https://www.destructoid.com/stardew-valley-squidfest-guide/), [Night Market](https://www.bisecthosting.com/blog/stardew-valley-night-market-guide-schedule-activities) and [strawberries](https://www.destructoid.com/how-to-get-strawberries-in-stardew-valley/).
 - The raccoon picks its requests at random from a list, so some boxes show the whole list.
 - You can edit the file by hand. Changing an item's name, or the `for` or `part` of a need, loses its tick.
 

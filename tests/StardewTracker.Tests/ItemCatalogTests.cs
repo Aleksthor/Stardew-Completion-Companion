@@ -19,6 +19,7 @@ public sealed class ItemCatalogTests
     [InlineData("Shipping collection", 154)]
     [InlineData("Cooking collection", 81)]
     [InlineData("Cooking ingredients", 82)]
+    [InlineData("Rarecrows", 8)]
     public void EveryPlaceHasAllItsItems(string place, int count) =>
         Assert.Equal(count, Items.SelectMany(item => item.Needs).Count(need => need.Place == place));
 
@@ -45,6 +46,9 @@ public sealed class ItemCatalogTests
     [InlineData("Clay", "Other")]
     [InlineData("Jelly", "Artisan goods")]
     [InlineData("Wool", "Animals")]
+    [InlineData("Rarecrow #5", "Spring")]
+    [InlineData("Rarecrow #6", "Festivals")]
+    [InlineData("Midnight Squid", "Festivals")]
     [InlineData("Maki Roll", "Cooking")]
     public void ItemsShowWhereYouWouldLookForThem(string name, string page)
     {
@@ -77,9 +81,13 @@ public sealed class ItemCatalogTests
     }
 
     [Fact]
-    public void OnlyFishingFarmingAndForagingDependOnTheSeason() => Assert.All(
-        Items.Where(item => item.Category is not (Category.Fishing or Category.Farming or Category.Foraging)),
+    public void OnlyFishingFarmingForagingAndFestivalsDependOnTheSeason() => Assert.All(
+        Items.Where(item => item.Category is not (Category.Fishing or Category.Farming or Category.Foraging or Category.Festivals)),
         item => Assert.Empty(item.Seasons));
+
+    [Fact]
+    public void AFestivalIsInOneOfItsItemsSeasons() => Assert.All(
+        Items.Where(item => item.Festival is not null), item => Assert.Contains(item.Festival!.Season, item.Seasons));
 
     [Fact]
     public void BundlesThatTakeAnyFewItemsOfferMoreThanTheyTake()
