@@ -94,7 +94,7 @@ public static class FarmPainter
         // Fruit trees around the buildings: cherry, apple and peach. Cherry is the pink one in spring.
         (int Row, int X, int Y)[] trees = look.Season == "winter"
             ? [(0, 164, 262), (0, 770, 262), (3, 40, 440), (5, 110, 462)]
-            : [(0, 164, 262), (0, 770, 262), (0, 6, 300), (0, 954, 306), (3, 790, 478), (5, 944, 484)];
+            : [(0, 164, 262), (0, 770, 262), (0, 6, 286), (3, 790, 478), (5, 944, 484)];
         foreach (var (row, x, y) in trees)
         {
             var top = row * 5 * Tile;
