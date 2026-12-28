@@ -290,17 +290,21 @@ public sealed class TrackerTests : IDisposable
         var market = At("Night Market", Season.Winter, 15, 17);
         var tracker = Open(
             Item("Blobfish", Category.Fishing, [Season.Winter], new Need { Place = "Fishing collection" }) with { Festival = market },
-            Item("Rarecrow #3", Category.Festivals, [], rarecrow),
+            Item("Rarecrow #3", Category.Other, [], rarecrow),
             Item("Rarecrow #4", Category.Festivals, [Season.Winter], rarecrow) with { Festival = At("Festival of Ice", Season.Winter, 8) },
             Item("Rarecrow #1", Category.Festivals, [Season.Fall], rarecrow) with { Festival = At("Fair", Season.Fall, 16) });
 
-        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "Night Market, Winter 15 to 17", "Not from a festival"],
+        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "Night Market, Winter 15 to 17"],
             PageOf(tracker, "Festivals").Categories[0].Sections[0].Places.Select(place => place.Title));
 
         var winter = PageOf(tracker, "Winter");
         Assert.Equal([Category.Fishing, Category.Festivals], winter.Categories.Select(tab => tab.Category));
-        Assert.Equal(["Seasonal", "Every season"], winter.Categories[1].Sections.Select(section => section.Title));
-        Assert.Equal(3, winter.Total);
+        Assert.Equal(["Seasonal"], winter.Categories[1].Sections.Select(section => section.Title));
+        Assert.Equal(2, winter.Total);
+
+        // The rarecrow that isn't from a festival still leads to all of them.
+        var other = PageOf(tracker, "Other").Categories[0].Sections[0].Places[0];
+        Assert.Equal(("Rarecrows", 1, 3), (other.Title, other.Total, other.More!.WholeCount));
 
         winter.Categories[0].Goals[0].IsDone = true;
         Assert.Equal(1, PageOf(tracker, "Festivals").Done);
@@ -308,7 +312,7 @@ public sealed class TrackerTests : IDisposable
 
         var all = tracker.ShowBundle("Rarecrows", "");
         Assert.Equal("Rarecrows", all.Whole.Title);
-        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "every season"], all.Spots.Select(spot => spot.Caption));
+        Assert.Equal(["every season", "Fair, Fall 16", "Festival of Ice, Winter 8"], all.Spots.Select(spot => spot.Caption));
     }
 
     [Fact]

@@ -47,7 +47,7 @@ public sealed class ItemCatalogTests
     [InlineData("Jelly", "Artisan goods")]
     [InlineData("Wool", "Animals")]
     [InlineData("Rarecrow #5", "Spring")]
-    [InlineData("Rarecrow #6", "Festivals")]
+    [InlineData("Rarecrow #6", "Other")]
     [InlineData("Midnight Squid", "Festivals")]
     [InlineData("Maki Roll", "Cooking")]
     public void ItemsShowWhereYouWouldLookForThem(string name, string page)
@@ -84,6 +84,10 @@ public sealed class ItemCatalogTests
     public void OnlyFishingFarmingForagingAndFestivalsDependOnTheSeason() => Assert.All(
         Items.Where(item => item.Category is not (Category.Fishing or Category.Farming or Category.Foraging or Category.Festivals)),
         item => Assert.Empty(item.Seasons));
+
+    [Fact]
+    public void EverythingUnderFestivalsIsFromAFestival() => Assert.All(
+        Items.Where(item => item.Category == Category.Festivals), item => Assert.NotNull(item.Festival));
 
     [Fact]
     public void AFestivalIsInOneOfItsItemsSeasons() => Assert.All(

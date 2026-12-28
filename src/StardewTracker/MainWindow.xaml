@@ -152,6 +152,21 @@
                                    Foreground="{StaticResource AccentBrush}" />
                         <TextBlock Text="{Binding Progress}" Margin="10,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource QuietBrush}" />
+                        <!-- Its boxes on the other pages are one click away. -->
+                        <Button DataContext="{Binding More}" Click="OnOpenBundle" Margin="8,3,0,0"
+                                VerticalAlignment="Center" ToolTip="Show everything in it, from every section">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PartHeader}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding WholeCount, Mode=OneWay, StringFormat=see all {0}}" FontSize="12.5"
+                                       Foreground="{StaticResource QuietBrush}" />
+                        </Button>
                     </StackPanel>
                 </Expander.Header>
                 <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False">

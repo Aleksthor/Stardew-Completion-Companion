@@ -169,7 +169,7 @@ public sealed class Tracker : INotifyPropertyChanged
 
     /// <summary>Fish that only a festival has are listed with it too, and not just under fishing.</summary>
     private static bool BelongsIn(Category category, GameItem item) =>
-        item.Category == category || (category == Category.Festivals && item.Festival is not null);
+        category == Category.Festivals ? item.Festival is not null : item.Category == category;
 
     /// <summary>In a season, what you could miss comes first and what is there all year goes below it.</summary>
     private List<Section> BuildSections(Category category, IReadOnlyList<Goal> goals, bool isSeason)
@@ -184,13 +184,12 @@ public sealed class Tracker : INotifyPropertyChanged
             .ToList();
     }
 
-    /// <summary>One group for each festival in the order of the year, and what comes from elsewhere at the end.</summary>
+    /// <summary>One group for each festival, in the order of the year.</summary>
     private List<PlaceGroup> BuildFestivals(IEnumerable<Goal> goals) => goals
-        .GroupBy(goal => goal.Item.Festival)
-        .OrderBy(group => group.Key is null)
-        .ThenBy(group => group.Key?.Season)
-        .ThenBy(group => group.Key?.Day)
-        .Select(group => new PlaceGroup(group.Key?.Title ?? "Not from a festival", BuildMixedParts(group)))
+        .GroupBy(goal => goal.Item.Festival!)
+        .OrderBy(group => group.Key.Season)
+        .ThenBy(group => group.Key.Day)
+        .Select(group => new PlaceGroup(group.Key.Title, BuildMixedParts(group)))
         .ToList();
 
     private List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
@@ -203,7 +202,7 @@ public sealed class Tracker : INotifyPropertyChanged
     private List<PartGroup> BuildParts(IEnumerable<Goal> goals) => goals
         .GroupBy(PartOf)
         .OrderBy(group => group.Key.Part, StringComparer.Ordinal)
-        .Select(group => new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key]) { CanOpen = group.Key.Part.Length > 0 })
+        .Select(group => new PartGroup(group.Key.Part, InOrder(group), _parts[group.Key]) { CanOpen = true })
         .ToList();
 
     /// <summary>The parts of several places together, each saying which place it belongs to.</summary>

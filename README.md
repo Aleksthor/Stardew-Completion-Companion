@@ -6,7 +6,7 @@ The menu on the left has a section for each season, with checklists for fishing,
 
 A season shows everything to collect in it, whatever it is for, so you don't forget anything: bundles, collections, and **Cooking ingredients**. Those say which dishes they are for and how many it takes to make every dish once. Ingredients that don't depend on the season, such as milk, cheese and flour, are in Animals, Artisan goods and Other.
 
-**Festivals** has what completing the game needs from the festivals, in the order of the year with the dates: rarecrows, recipes, a Stardrop, the fish of the Night Market, and what earns an achievement. The rarecrows that don't come from a festival are at the end. Festivals without anything like that are left out: the Desert Festival, Trout Derby, Moonlight Jellies and Winter Star.
+**Festivals** has what completing the game needs from the festivals, in the order of the year with the dates: rarecrows, recipes, a Stardrop, the fish of the Night Market, and what earns an achievement. The four rarecrows that don't come from a festival are in Other. Festivals without anything like that are left out: the Desert Festival, Trout Derby, Moonlight Jellies and Winter Star.
 
 **Cooking** has every recipe, with what it is cooked from and how you learn it. Tick a dish when you have made it. Its ingredients then count as collected, unless you had counted them already.
 
@@ -16,7 +16,7 @@ Everything is split by where the items are needed, such as the Community Center,
 
 Every item is a box that shows where to get it, and for fish the weather and time of day. Bundles in the Community Center have a heading each, with how far along the whole bundle is.
 
-Click the name of a bundle, or of the Rarecrows, to see everything it takes in one place, with the season for each item. **Back** or **Esc** returns to where you were.
+Click the name of a bundle, or **see all** next to a collection, to see everything it takes in one place, with the season for each item. **Back** or **Esc** returns to where you were.
 
 Click a box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item, and dishes by how you learn the recipe.
 

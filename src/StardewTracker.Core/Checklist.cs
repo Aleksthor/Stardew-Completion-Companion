@@ -53,6 +53,12 @@ public sealed class PlaceGroup(string place, IReadOnlyList<PartGroup> parts)
 {
     public IReadOnlyList<PartGroup> Parts { get; } = parts;
 
+    /// <summary>
+    /// What a click on "see all" opens, for a place that isn't split up and has more on other pages. Otherwise null,
+    /// because the headings of the parts can be clicked instead.
+    /// </summary>
+    public PartGroup? More { get; } = parts is [{ HasTitle: false } only] && only.WholeCount > only.Total ? only : null;
+
     internal override void Release()
     {
         base.Release();
@@ -92,6 +98,9 @@ public sealed class PartGroup : Checklist
 
     /// <summary>Whether clicking its heading shows the whole bundle.</summary>
     public bool CanOpen { get; init; }
+
+    /// <summary>How many boxes it has on all pages together.</summary>
+    public int WholeCount => _whole.Count;
 
     /// <summary>True when the whole bundle is done, on every tab.</summary>
     public bool IsComplete => WholeDone == _needed;
