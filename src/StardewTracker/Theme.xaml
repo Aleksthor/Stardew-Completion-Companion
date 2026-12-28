@@ -6,7 +6,7 @@
 
     <SolidColorBrush x:Key="PageBrush" Color="#FFF3F0" />
     <!-- Slightly see-through, so the scenery shines through the panel. -->
-    <SolidColorBrush x:Key="PanelBrush" Color="#DBFFF6F3" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#E4FFF6F3" />
     <SolidColorBrush x:Key="SignBrush" Color="#F2FFF9F5" />
     <SolidColorBrush x:Key="CardBrush" Color="#FFFDFB" />
     <SolidColorBrush x:Key="LineBrush" Color="#F3CBD6" />
@@ -72,13 +72,13 @@
         <Setter Property="Foreground" Value="{StaticResource QuietBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="Margin" Value="0,0,3,6" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Tab" Padding="13,6" CornerRadius="16" Background="{TemplateBinding Background}"
+                    <Border x:Name="Tab" Padding="10,6" CornerRadius="16" Background="{TemplateBinding Background}"
                             BorderThickness="2" BorderBrush="{TemplateBinding BorderBrush}">
                         <StackPanel Orientation="Horizontal">
                             <ContentPresenter VerticalAlignment="Center" />
