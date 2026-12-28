@@ -69,7 +69,7 @@ jobs:
           from pywinauto import mouse
           for _ in range(22): mouse.scroll(coords=(1100, 600), wheel_dist=-1)
           time.sleep(.8); shot('3-down')
-          click('RadioButton','Winter'); click('RadioButton','Festivals'); shot('4-winter')
+          click('RadioButton','Winter'); click('RadioButton','Festivals', 1); shot('4-winter'); [mouse.scroll(coords=(1100, 600), wheel_dist=-1) for _ in range(30)]; time.sleep(.8); shot('4b-winter-down')
           import win32gui; win32gui.MoveWindow(win.handle, 0, 0, 940, 560, True); time.sleep(1); shot('5-small')
           app.kill()
           for f in (data / "saves").glob("*.json"): print(f.read_text())
