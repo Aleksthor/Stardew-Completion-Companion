@@ -4,8 +4,11 @@ namespace StardewTracker.Core;
 
 public enum Season { Spring, Summer, Fall, Winter }
 
-/// <summary>The tabs inside each season, in the order they are shown.</summary>
-public enum Category { Fishing, Farming, Mining, Foraging, Other }
+/// <summary>
+/// What kind of thing an item is. Mining and Artifacts have a page of their own, because they are the same
+/// all year. The rest are tabs inside each season, in this order.
+/// </summary>
+public enum Category { Fishing, Farming, Mining, Artifacts, Foraging, Other }
 
 /// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
 public sealed record GameItem
@@ -43,8 +46,11 @@ public sealed record Need
     /// <summary>The part of that place, such as "River Fish Bundle". Can be empty.</summary>
     public string Part { get; init; } = "";
 
-    /// <summary>How many or what quality, such as "5 gold quality". Can be empty.</summary>
+    /// <summary>Anything else worth knowing, such as "gold quality". Can be empty.</summary>
     public string Note { get; init; } = "";
+
+    /// <summary>How many of the item it takes.</summary>
+    public int Count { get; init; } = 1;
 
     /// <summary>How many of the part's items are enough, such as any 5 of 9. Zero means all of them.</summary>
     public int Pick { get; init; }

@@ -2,11 +2,15 @@
 
 A Windows desktop app that tracks what you still need to complete Stardew Valley. Built with C#, WPF and .NET 10.
 
-There is a tab for each season and one for everything that isn't tied to a season. Inside each are checklists for fishing, farming, mining and foraging, split by where the items are needed, such as the Community Center.
+There is a tab for each season and one for everything that isn't tied to a season. Inside each are checklists for fishing, farming, foraging and other things. Mining and artifacts have tabs of their own, because they are the same all year. Everything is split by where the items are needed, such as the Community Center, the raccoon's hut or the movie theater.
 
-Every item is a box that shows where to get it, and for fish the weather and time of day. Click the box when you are done and it turns green. Boxes are sorted by where to get the item.
+Every item is a box that shows where to get it, and for fish the weather and time of day. Click the box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item.
 
-An item that you can get in several seasons is one entry: tick it in one season and it is ticked in the others. Your progress is saved every time you tick something, in `%AppData%\StardewTracker\progress.json`.
+An item that you can get in several seasons is one entry: tick it in one season and it is ticked in the others.
+
+## Saves
+
+You can keep several saves, one for each farm, and switch between them at the top of the window. Your progress is saved every time you change something, in `%AppData%\StardewTracker\saves`. A save you delete moves to the `deleted` folder in there.
 
 Some bundles take any few items, such as 5 of 9. Once you have ticked enough, the rest fade out and count as done.
 
@@ -21,6 +25,8 @@ The icons are read from your own copy of Stardew Valley, so the app doesn't incl
 - It covers the standard Community Center bundles, not the remixed ones.
 - Two seasons were missing there and filled in by hand: Salmonberry (spring) and Apple (fall).
 - It only says where to find fish and museum items. Where to get everything else was written by hand, and so were the spots of a few fish.
+- What Willy's boat, the obelisks, Pam's house and the Island Field Office need was also written by hand.
+- The raccoon picks its requests at random from a list, so some boxes show the whole list.
 - You can edit the file by hand. Changing an item's name, or the `for` or `part` of a need, loses its tick.
 
 ## Build it yourself

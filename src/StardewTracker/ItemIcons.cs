@@ -18,7 +18,7 @@ public static class ItemIcons
     private const int IconSize = 16;
 
     private static readonly string SheetPath = Path.Combine("Content", "Maps", "springobjects.xnb");
-    private static readonly string SavedFolderPath = Path.Combine(ProgressStore.Folder, "game-folder.txt");
+    private static readonly string SavedFolderPath = Path.Combine(AppFolder.Path, "game-folder.txt");
     private static readonly Dictionary<int, ImageSource> Icons = [];
     private static BitmapSource? _sheet;
 
@@ -42,7 +42,7 @@ public static class ItemIcons
 
         try
         {
-            Directory.CreateDirectory(ProgressStore.Folder);
+            Directory.CreateDirectory(AppFolder.Path);
             File.WriteAllText(SavedFolderPath, folder);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -17,18 +17,51 @@
     <SolidColorBrush x:Key="RainyBrush" Color="#BBD9F2" />
     <SolidColorBrush x:Key="AnyWeatherBrush" Color="#E8DFCB" />
 
-    <!-- A tab with its name and how much of it is done. -->
-    <Style x:Key="ProgressTab" TargetType="TabItem">
-        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-        <Setter Property="Foreground" Value="{StaticResource QuietBrush}" />
+    <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+
+    <Style x:Key="PlainButton" TargetType="ButtonBase">
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="TabItem">
+                <ControlTemplate TargetType="ButtonBase">
+                    <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="5"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{StaticResource HoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A tab with its name and how much of it is done. -->
+    <Style x:Key="ProgressTab" TargetType="RadioButton">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        <Setter Property="IsChecked" Value="{Binding IsOpen, Mode=TwoWay}" />
+        <Setter Property="Foreground" Value="{StaticResource QuietBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Tab" Padding="14,8" Background="Transparent"
                             BorderThickness="0,0,0,3" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Progress}" Margin="8,0,0,0" Opacity="0.8" />
+                            <TextBlock Text="{Binding Progress, Mode=OneWay}" Margin="8,0,0,0" Opacity="0.8" />
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -38,7 +71,7 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Tab" Property="Background" Value="{StaticResource HoverBrush}" />
                         </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
+                        <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
                         </Trigger>
@@ -48,18 +81,28 @@
         </Setter>
     </Style>
 
-    <Style x:Key="PlainTabs" TargetType="TabControl">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="ItemContainerStyle" Value="{StaticResource ProgressTab}" />
-        <Setter Property="SelectedIndex" Value="0" />
+    <Style x:Key="TabRow" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <RadioButton Style="{StaticResource ProgressTab}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- The clickable box for one item. Green when done, pale green when its bundle no longer needs it. -->
     <Style x:Key="ItemBox" TargetType="ToggleButton">
         <Setter Property="Width" Value="262" />
-        <Setter Property="Height" Value="124" />
+        <Setter Property="Height" Value="146" />
         <Setter Property="Margin" Value="0,0,10,10" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

@@ -2,31 +2,27 @@ using System.ComponentModel;
 
 namespace StardewTracker.Core;
 
-/// <summary>Everything the main window shows. Saves by itself whenever a goal is ticked or unticked.</summary>
+/// <summary>All the pages for one saved game. Saves by itself whenever something changes.</summary>
 public sealed class Tracker : INotifyPropertyChanged
 {
     public const string AnySeason = "Any season";
 
-    private readonly ProgressStore _store;
+    private static readonly Category[] YearRoundCategories = [Category.Mining, Category.Artifacts];
+
+    private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
-    private readonly HashSet<string> _doneIds;
     private readonly ILookup<(string Place, string Part), Goal> _pickGoals;
-    private bool _hideDone;
+    private Category _category = Category.Fishing;
     private string _saveError = "";
 
-    public Tracker(IReadOnlyList<GameItem> items, ProgressStore store)
+    public Tracker(IReadOnlyList<GameItem> items, SaveSlot save)
     {
-        _store = store;
-        _doneIds = store.Load();
-        _goals = items
-            .SelectMany(item => item.Needs.Select(need => (item, need)))
-            .Select(pair => new Goal(pair.item, pair.need, isDone: false))
-            .ToList();
-
+        _save = save;
+        _goals = items.SelectMany(item => item.Needs.Select(need => new Goal(item, need))).ToList();
         _pickGoals = _goals.Where(goal => goal.Need.Pick > 0).ToLookup(BundleOf);
 
         foreach (var goal in _goals)
-            goal.IsDone = _doneIds.Contains(goal.Id);
+            goal.Have = save.Counts.GetValueOrDefault(goal.Id);
 
         foreach (var bundle in _pickGoals)
             UpdateCovered(bundle);
@@ -35,38 +31,43 @@ public sealed class Tracker : INotifyPropertyChanged
         {
             goal.PropertyChanged += (_, change) =>
             {
-                if (change.PropertyName == nameof(Goal.IsDone))
-                    OnGoalChanged(goal);
+                if (change.PropertyName == nameof(Goal.Have))
+                    OnHaveChanged(goal);
             };
         }
 
-        Seasons =
+        Pages =
         [
             .. Enum.GetValues<Season>().Select(season =>
-                BuildSeason(season.ToString(), goal => goal.Item.Seasons.Contains(season))),
-            BuildSeason(AnySeason, goal => goal.Item.Seasons.Count == 0),
+                BuildPage(season.ToString(), goal => IsSeasonal(goal) && goal.Item.Seasons.Contains(season))),
+            BuildPage(AnySeason, goal => IsSeasonal(goal) && goal.Item.Seasons.Count == 0),
+            .. YearRoundCategories.Select(category =>
+                BuildPage(category.ToString(), goal => goal.Item.Category == category)),
         ];
+
+        foreach (var page in Pages)
+        {
+            page.Opened += () => Open(page);
+            foreach (var tab in page.Categories)
+                tab.Opened += () => OpenCategory(tab.Category);
+            page.ShowCategory(_category);
+        }
+
+        OpenPage = Pages[0];
+        OpenPage.Show(true);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public IReadOnlyList<SeasonTab> Seasons { get; }
+    public IReadOnlyList<Page> Pages { get; }
+
+    public Page OpenPage { get; private set; }
 
     public int Total => _goals.Count;
 
     public int Done => _goals.Count(goal => goal.IsSettled);
 
     public string Progress => $"{Done} of {Total} done";
-
-    public bool HideDone
-    {
-        get => _hideDone;
-        set
-        {
-            _hideDone = value;
-            Notify(nameof(HideDone));
-        }
-    }
 
     /// <summary>Why the last save failed, or empty when it worked.</summary>
     public string SaveError
@@ -79,7 +80,16 @@ public sealed class Tracker : INotifyPropertyChanged
         }
     }
 
-    private SeasonTab BuildSeason(string title, Func<Goal, bool> belongs)
+    /// <summary>Opens the same tabs that are open in another tracker.</summary>
+    public void OpenSameTabsAs(Tracker other)
+    {
+        OpenCategory(other._category);
+        Open(Pages.First(page => page.Title == other.OpenPage.Title));
+    }
+
+    private static bool IsSeasonal(Goal goal) => !YearRoundCategories.Contains(goal.Item.Category);
+
+    private Page BuildPage(string title, Func<Goal, bool> belongs)
     {
         var categories = _goals
             .Where(belongs)
@@ -87,7 +97,7 @@ public sealed class Tracker : INotifyPropertyChanged
             .OrderBy(group => group.Key)
             .Select(group => new CategoryTab(group.Key, BuildPlaces(group)))
             .ToList();
-        return new SeasonTab(title, categories);
+        return new Page(title, categories);
     }
 
     private static List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
@@ -110,23 +120,38 @@ public sealed class Tracker : INotifyPropertyChanged
             goal.IsCovered = hasEnough && !goal.IsDone;
     }
 
-    private void OnGoalChanged(Goal goal)
+    private void Open(Page page)
+    {
+        OpenPage = page;
+        foreach (var other in Pages)
+            other.Show(other == page);
+        Notify(nameof(OpenPage));
+    }
+
+    /// <summary>Opens a category on every page, so it is still open after switching season.</summary>
+    private void OpenCategory(Category category)
+    {
+        _category = category;
+        foreach (var page in Pages)
+            page.ShowCategory(category);
+    }
+
+    private void OnHaveChanged(Goal goal)
     {
         if (goal.Need.Pick > 0)
             UpdateCovered(_pickGoals[BundleOf(goal)]);
 
-        // Ids that aren't in this version's item list stay in the set, so they are never lost.
-        if (goal.IsDone)
-            _doneIds.Add(goal.Id);
+        // Ids that aren't in this version's item list stay in the save, so they are never lost.
+        if (goal.Have > 0)
+            _save.Counts[goal.Id] = goal.Have;
         else
-            _doneIds.Remove(goal.Id);
+            _save.Counts.Remove(goal.Id);
 
-        Notify(nameof(Done));
         Notify(nameof(Progress));
 
         try
         {
-            _store.Save(_doneIds);
+            _save.Write();
             SaveError = "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

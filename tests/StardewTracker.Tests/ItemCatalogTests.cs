@@ -11,7 +11,9 @@ public sealed class ItemCatalogTests
     // item its 26 standard item bundles list, plus the four Vault payments.
     [Theory]
     [InlineData("Community Center", 128)]
-    [InlineData("Abandoned JojaMart", 6)]
+    [InlineData("Movie Theater", 6)]
+    [InlineData("Ship 15 of every crop", 28)]
+    [InlineData("Island Field Office", 9)]
     [InlineData("Fishing collection", 72)]
     [InlineData("Museum", 95)]
     [InlineData("Shipping collection", 154)]
@@ -28,10 +30,15 @@ public sealed class ItemCatalogTests
     [Fact]
     public void EveryGoalHasItsOwnId()
     {
-        var ids = Items.SelectMany(item => item.Needs.Select(need => new Goal(item, need, false).Id)).ToList();
+        var ids = Items.SelectMany(item => item.Needs.Select(need => new Goal(item, need).Id)).ToList();
 
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
+
+    [Fact]
+    public void MiningAndArtifactsAreTheSameAllYear() => Assert.All(
+        Items.Where(item => item.Category is Category.Mining or Category.Artifacts),
+        item => Assert.Empty(item.Seasons));
 
     [Fact]
     public void BundlesThatTakeAnyFewItemsOfferMoreThanTheyTake()

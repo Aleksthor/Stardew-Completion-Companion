@@ -48,8 +48,17 @@
                             </Border>
                             <TextBlock Text="{Binding Item.Time}" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Requirement}" FontSize="12"
-                                   Foreground="{StaticResource QuietBrush}" TextWrapping="Wrap"
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,3,0,0"
+                                    Visibility="{Binding IsCounted, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
+                            <RepeatButton Content="&#x2212;" Style="{StaticResource PlainButton}" Width="26" Height="24"
+                                          Padding="0" Click="OnFewer" AutomationProperties.Name="One less" />
+                            <TextBlock Text="{Binding CountText, Mode=OneWay}" FontWeight="SemiBold" MinWidth="58"
+                                       Margin="8,0" TextAlignment="Center" VerticalAlignment="Center" />
+                            <RepeatButton Content="+" Style="{StaticResource PlainButton}" Width="26" Height="24"
+                                          Padding="0" Click="OnMore" AutomationProperties.Name="One more" />
+                        </StackPanel>
+                        <TextBlock x:Name="RequirementText" DockPanel.Dock="Bottom" Text="{Binding Requirement}"
+                                   FontSize="12" Foreground="{StaticResource QuietBrush}" TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis" MaxHeight="33" />
                     </DockPanel>
                 </Grid>
@@ -94,13 +103,18 @@
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type core:CategoryTab}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
                 <ItemsControl ItemsSource="{Binding Places}" Margin="0,14,14,0" Focusable="False" />
             </ScrollViewer>
         </DataTemplate>
 
-        <DataTemplate DataType="{x:Type core:SeasonTab}">
-            <TabControl ItemsSource="{Binding Categories}" Style="{StaticResource PlainTabs}" Margin="0,8,0,0" />
+        <DataTemplate DataType="{x:Type core:Page}">
+            <DockPanel>
+                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Categories}" Style="{StaticResource TabRow}"
+                              Margin="0,8,0,0"
+                              Visibility="{Binding HasTabs, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}" />
+                <ContentControl Content="{Binding OpenCategory}" Focusable="False" />
+            </DockPanel>
         </DataTemplate>
     </Window.Resources>
 
@@ -109,16 +123,24 @@
             <CheckBox DockPanel.Dock="Right" Content="Hide what's done" IsChecked="{Binding HideDone}"
                       Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"
                       VerticalContentAlignment="Center" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,24,0">
+                <ComboBox ItemsSource="{Binding Saves}" SelectedItem="{Binding CurrentSave}" DisplayMemberPath="Name"
+                          Width="170" VerticalContentAlignment="Center" AutomationProperties.Name="Save" />
+                <Button Content="New" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnNewSave" />
+                <Button Content="Rename" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnRenameSave" />
+                <Button Content="Delete" Style="{StaticResource PlainButton}" Margin="6,0,0,0" Click="OnDeleteSave"
+                        IsEnabled="{Binding CanDeleteSave, Mode=OneWay}" />
+            </StackPanel>
             <TextBlock Text="Stardew Tracker" FontSize="24" FontWeight="Bold" />
-            <TextBlock Text="{Binding Progress, Mode=OneWay}" Margin="14,0,0,3" VerticalAlignment="Bottom"
+            <TextBlock Text="{Binding Tracker.Progress, Mode=OneWay}" Margin="14,0,0,3" VerticalAlignment="Bottom"
                        Foreground="{StaticResource QuietBrush}" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding SaveError}" TextWrapping="Wrap" Margin="0,0,12,8"
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Tracker.SaveError}" TextWrapping="Wrap" Margin="0,0,12,8"
                    Foreground="{StaticResource ErrorBrush}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding SaveError}" Value="">
+                        <DataTrigger Binding="{Binding Tracker.SaveError}" Value="">
                             <Setter Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                     </Style.Triggers>
@@ -128,12 +150,14 @@
         <Border x:Name="IconsBar" DockPanel.Dock="Top" Background="{StaticResource SlotBrush}" CornerRadius="6"
                 Padding="12,8" Margin="0,0,12,10">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Choose game folder" Padding="12,4" Margin="12,0,0,0"
+                <Button DockPanel.Dock="Right" Content="Choose game folder" Style="{StaticResource PlainButton}" Margin="12,0,0,0"
                         VerticalAlignment="Center" Click="OnPickGameFolder" />
                 <TextBlock x:Name="IconsText" TextWrapping="Wrap" VerticalAlignment="Center"
                            Text="The item icons come from your own copy of Stardew Valley, which wasn't found." />
             </DockPanel>
         </Border>
-        <TabControl ItemsSource="{Binding Seasons}" Style="{StaticResource PlainTabs}" FontSize="15" />
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tracker.Pages}" Style="{StaticResource TabRow}"
+                      FontSize="15" />
+        <ContentControl Content="{Binding Tracker.OpenPage}" Focusable="False" />
     </DockPanel>
 </Window>

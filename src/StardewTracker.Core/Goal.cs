@@ -3,12 +3,12 @@ using System.ComponentModel;
 namespace StardewTracker.Core;
 
 /// <summary>
-/// One line on a checklist: an item and one place that needs it. An item in several seasons
-/// has a single Goal that every season tab shares, so ticking it in one ticks it in all.
+/// One box on a checklist: an item and one place that needs it. An item in several seasons
+/// has a single Goal that every season shares, so changing it in one changes it in all.
 /// </summary>
-public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropertyChanged
+public sealed class Goal(GameItem item, Need need) : INotifyPropertyChanged
 {
-    private bool _isDone = isDone;
+    private int _have;
     private bool _isCovered;
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -17,12 +17,12 @@ public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropert
 
     public Need Need { get; } = need;
 
-    /// <summary>What the save file stores. Changing a name or part in items.json loses its tick.</summary>
+    /// <summary>What the save file stores. Changing a name, place or part in items.json loses its progress.</summary>
     public string Id { get; } = $"{item.Name}|{need.Place}|{need.Part}";
 
     public string Name => Item.Name;
 
-    /// <summary>The bundle and amount, such as "Quality Crops Bundle: 5 gold quality".</summary>
+    /// <summary>The bundle and anything special about it, such as "Quality Crops Bundle: gold quality".</summary>
     public string Requirement =>
         string.Join(": ", new[] { Need.Part, Need.Note }.Where(text => text.Length > 0));
 
@@ -30,17 +30,33 @@ public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropert
     public string Details => string.Join("\n", new[] { Name, Item.Where, Item.Time, Requirement }
         .Where(text => text.Length > 0));
 
-    public bool IsDone
+    /// <summary>True when it takes more than one, so the box needs a counter.</summary>
+    public bool IsCounted => Need.Count > 1;
+
+    /// <summary>How many you have, from zero to what it takes.</summary>
+    public int Have
     {
-        get => _isDone;
+        get => _have;
         set
         {
-            if (_isDone == value)
+            value = Math.Clamp(value, 0, Need.Count);
+            if (_have == value)
                 return;
-            _isDone = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDone)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettled)));
+            _have = value;
+            Notify(nameof(Have));
+            Notify(nameof(CountText));
+            Notify(nameof(IsDone));
+            Notify(nameof(IsSettled));
         }
+    }
+
+    public string CountText => $"{Have} / {Need.Count}";
+
+    /// <summary>Setting it goes straight to all of them or none.</summary>
+    public bool IsDone
+    {
+        get => Have == Need.Count;
+        set => Have = value ? Need.Count : 0;
     }
 
     /// <summary>True when its bundle takes any few items and already has enough others.</summary>
@@ -52,11 +68,14 @@ public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropert
             if (_isCovered == value)
                 return;
             _isCovered = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsCovered)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettled)));
+            Notify(nameof(IsCovered));
+            Notify(nameof(IsSettled));
         }
     }
 
-    /// <summary>Nothing left to do here: ticked, or its bundle doesn't need it any more.</summary>
+    /// <summary>Nothing left to do here: done, or its bundle doesn't need it any more.</summary>
     public bool IsSettled => IsDone || IsCovered;
+
+    private void Notify(string property) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
 }
