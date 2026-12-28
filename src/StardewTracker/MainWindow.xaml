@@ -15,6 +15,7 @@
         <local:ItemIconConverter x:Key="ItemIcon" />
         <local:SceneryConverter x:Key="SceneOf" />
         <local:TabIconConverter x:Key="TabIcon" />
+        <local:SeasonBrushConverter x:Key="SeasonBrush" />
 
         <!-- One item: a box you click when it's done. -->
         <DataTemplate DataType="{x:Type core:Goal}">
@@ -45,13 +46,11 @@
                     <DockPanel Grid.Column="1" LastChildFill="False">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Name}" FontSize="15" FontWeight="ExtraBold"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="WhereText" DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
+                        <local:TagRow DockPanel.Dock="Top" Tags="{Binding Places}" Rows="{Binding PlaceLines}" Margin="0,1,0,0" />
+                        <TextBlock x:Name="DetailText" DockPanel.Dock="Top" Text="{Binding Detail}" FontSize="12.5"
                                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" />
-                        <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
-                            <Border x:Name="WeatherChip" CornerRadius="9" Padding="8,1" Margin="0,0,6,0"
-                                    Background="{StaticResource AnyWeatherBrush}">
-                                <TextBlock x:Name="WeatherText" Text="{Binding Item.Weather}" FontSize="12" />
-                            </Border>
+                        <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,1,0,0">
+                            <local:TagRow Single="{Binding Weather}" Margin="0,0,6,0" />
                             <TextBlock Text="{Binding Item.Time}" FontSize="12" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,2,0,0"
@@ -70,8 +69,11 @@
             </ToggleButton>
             <DataTemplate.Triggers>
                 <!-- What doesn't fit in the box is still in its tooltip. -->
-                <DataTrigger Binding="{Binding HasNoteAndCounter, Mode=OneWay}" Value="True">
-                    <Setter TargetName="WhereText" Property="MaxHeight" Value="18" />
+                <DataTrigger Binding="{Binding DetailLines}" Value="1">
+                    <Setter TargetName="DetailText" Property="MaxHeight" Value="18" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DetailLines}" Value="0">
+                    <Setter TargetName="DetailText" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding HasRoomForNote, Mode=OneWay}" Value="False">
                     <Setter TargetName="RequirementText" Property="Visibility" Value="Collapsed" />
@@ -79,17 +81,8 @@
                 <Trigger SourceName="Icon" Property="Source" Value="{x:Null}">
                     <Setter TargetName="Letter" Property="Visibility" Value="Visible" />
                 </Trigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="">
+                <DataTrigger Binding="{Binding Weather}" Value="{x:Null}">
                     <Setter TargetName="FishRow" Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Any">
-                    <Setter TargetName="WeatherText" Property="Text" Value="Any weather" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Sunny">
-                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource SunnyBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Item.Weather}" Value="Rainy">
-                    <Setter TargetName="WeatherChip" Property="Background" Value="{StaticResource RainyBrush}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -106,6 +99,7 @@
                                 AutomationProperties.Name="{Binding Title}">
                             <DockPanel>
                                 <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
+                                <local:TagRow DockPanel.Dock="Right" Tags="{Binding Tags}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                 <TextBlock x:Name="PartProgress" Text="{Binding Caption, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            Foreground="{StaticResource QuietBrush}" />
@@ -150,6 +144,7 @@
                     <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
                         <TextBlock Text="{Binding Title}" FontSize="21" FontWeight="ExtraBold"
                                    Foreground="{StaticResource AccentBrush}" />
+                        <local:TagRow Tags="{Binding Tags}" FontSize="13" Margin="8,3,0,0" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Progress}" Margin="10,0,0,0" VerticalAlignment="Center"
                                    Foreground="{StaticResource QuietBrush}" />
                         <!-- Its boxes on the other pages are one click away. -->
@@ -358,9 +353,13 @@
                                                 <DataTemplate>
                                                     <RadioButton Style="{StaticResource ProgressTab}" Margin="0,0,0,2"
                                                                  Click="OnPageClicked">
-                                                        <Image Source="{Binding Title, Converter={StaticResource TabIcon}}"
-                                                               Width="16" Height="16" Margin="0,0,8,0"
-                                                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        <!-- A season's icon sits on the color its tags have. -->
+                                                        <Border Width="24" Height="24" CornerRadius="8" Margin="-4,-4,4,-4"
+                                                                Background="{Binding Title, Converter={StaticResource SeasonBrush}}">
+                                                            <Image Source="{Binding Title, Converter={StaticResource TabIcon}}"
+                                                                   Width="16" Height="16"
+                                                                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        </Border>
                                                     </RadioButton>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>

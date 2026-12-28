@@ -16,7 +16,7 @@ public sealed class BundleView
 
     public PartGroup Whole { get; }
 
-    /// <summary>The items by when you can get them, such as Fishing with "Spring, Fall" next to it.</summary>
+    /// <summary>The items by when you can get them, such as Fishing with Spring and Fall as tags.</summary>
     public IReadOnlyList<PartGroup> Spots { get; }
 
     /// <summary>How many of the items are enough.</summary>

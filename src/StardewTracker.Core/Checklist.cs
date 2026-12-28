@@ -19,6 +19,9 @@ public abstract class Checklist : INotifyPropertyChanged
 
     public IReadOnlyList<Goal> Goals { get; }
 
+    /// <summary>Colored labels next to the title, such as the seasons.</summary>
+    public IReadOnlyList<Tag> Tags { get; init; } = [];
+
     public int Total => Goals.Count;
 
     public int Done => Goals.Count(goal => goal.IsSettled);

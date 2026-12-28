@@ -24,9 +24,30 @@
     <SolidColorBrush x:Key="DoneLineBrush" Color="#7DB864" />
     <SolidColorBrush x:Key="DoneTextBrush" Color="#3C7A2C" />
     <SolidColorBrush x:Key="CoveredBrush" Color="#EDF7E5" />
-    <SolidColorBrush x:Key="SunnyBrush" Color="#FFE9A3" />
-    <SolidColorBrush x:Key="RainyBrush" Color="#CBE3FA" />
-    <SolidColorBrush x:Key="AnyWeatherBrush" Color="#EFE3F8" />
+
+    <!-- One color for each TagKind. None of them is the green of a box that's done. -->
+    <SolidColorBrush x:Key="SpringTagBrush" Color="#FFC4DB" />
+    <SolidColorBrush x:Key="SummerTagBrush" Color="#FFDD7D" />
+    <SolidColorBrush x:Key="FallTagBrush" Color="#FFBE94" />
+    <SolidColorBrush x:Key="WinterTagBrush" Color="#C6DDFC" />
+    <SolidColorBrush x:Key="EverySeasonTagBrush" Color="#EEE4DE" />
+    <SolidColorBrush x:Key="SunnyTagBrush" Color="#FFE9A3" />
+    <SolidColorBrush x:Key="RainyTagBrush" Color="#CBE3FA" />
+    <SolidColorBrush x:Key="AnyWeatherTagBrush" Color="#EFE3F8" />
+    <SolidColorBrush x:Key="OceanTagBrush" Color="#AFC4F8" />
+    <SolidColorBrush x:Key="RiverTagBrush" Color="#ABE4F0" />
+    <SolidColorBrush x:Key="LakeTagBrush" Color="#9FDCD3" />
+    <SolidColorBrush x:Key="ForestTagBrush" Color="#D3D98F" />
+    <SolidColorBrush x:Key="ValleyTagBrush" Color="#EDE8B4" />
+    <SolidColorBrush x:Key="MinesTagBrush" Color="#D3CBD1" />
+    <SolidColorBrush x:Key="DesertTagBrush" Color="#F6CF9B" />
+    <SolidColorBrush x:Key="IslandTagBrush" Color="#FFB5A6" />
+    <SolidColorBrush x:Key="SwampTagBrush" Color="#C3B4D6" />
+    <SolidColorBrush x:Key="FarmTagBrush" Color="#E8CBB0" />
+    <SolidColorBrush x:Key="TownTagBrush" Color="#F8C9E2" />
+    <SolidColorBrush x:Key="FestivalTagBrush" Color="#DBBDF6" />
+    <SolidColorBrush x:Key="MachineTagBrush" Color="#F4D8C8" />
+    <SolidColorBrush x:Key="GeodeTagBrush" Color="#C4D0E4" />
 
     <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
 

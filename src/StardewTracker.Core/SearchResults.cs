@@ -23,7 +23,7 @@ public sealed class SearchResults
 
     public string Summary { get; }
 
-    /// <summary>One group for each spot in the menu, such as "Fishing in Spring, Fall", split by what needs the item.</summary>
+    /// <summary>One group for each spot in the menu, such as Fishing with the seasons as tags, split by what needs the item.</summary>
     public IReadOnlyList<PlaceGroup> Groups { get; }
 
     /// <summary>Stops listening to the goals, which outlive every search.</summary>

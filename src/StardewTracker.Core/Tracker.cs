@@ -125,9 +125,12 @@ public sealed class Tracker : INotifyPropertyChanged
             .OrderByDescending(goal => words.All(word => Has(goal.Name, word)))
             .ToList();
         var groups = found.Take(SearchResults.Most)
-            .GroupBy(goal => (goal.Item.Category, Title: MenuSpotOf(goal.Item)))
+            .GroupBy(goal => (goal.Item.Category, Seasons: SeasonsOf(goal.Item)))
             .OrderBy(group => group.Key.Category)
-            .Select(group => new PlaceGroup(group.Key.Title, BuildMixedParts(group)))
+            .Select(group => new PlaceGroup(CategoryTab.TitleOf(group.Key.Category), BuildMixedParts(group))
+            {
+                Tags = SeasonalCategories.Contains(group.Key.Category) ? Tag.ForSeasons(group.First().Item) : [],
+            })
             .ToList();
         return new SearchResults(text.Trim(), found.Count, groups);
     }
@@ -137,24 +140,20 @@ public sealed class Tracker : INotifyPropertyChanged
     {
         var whole = _parts[(place, part)];
         var spots = whole
-            .GroupBy(goal => (goal.Item.Category, When: goal.Item.Festival?.Title ?? SeasonsOf(goal.Item)))
+            .GroupBy(goal => (goal.Item.Category, goal.Item.Festival, Seasons: SeasonsOf(goal.Item)))
             .OrderBy(group => group.Key.Category)
             .ThenBy(group => group.First().Item.Seasons.Select(season => (int)season).DefaultIfEmpty(int.MaxValue).First())
             .ThenBy(group => group.First().Item.Festival?.Day)
-            .Select(group => new PartGroup(CategoryTab.TitleOf(group.Key.Category), InOrder(group), whole, group.Key.When))
+            .Select(group => new PartGroup(CategoryTab.TitleOf(group.Key.Category), InOrder(group), whole, group.Key.Festival?.Name ?? "")
+            {
+                Tags = group.Key.Festival is { } festival ? [Tag.ForDate(festival)] : Tag.ForSeasons(group.First().Item),
+            })
             .ToList();
         return new BundleView(new PartGroup(part.Length > 0 ? part : place, whole, whole), spots);
     }
 
     private static string SeasonsOf(GameItem item) =>
-        item.Seasons.Count == 0 ? "every season" : string.Join(", ", item.Seasons);
-
-    /// <summary>Where the menu has an item, such as "Fishing in Spring, Fall" or "Mining".</summary>
-    private static string MenuSpotOf(GameItem item)
-    {
-        var category = CategoryTab.TitleOf(item.Category);
-        return SeasonalCategories.Contains(item.Category) ? $"{category} in {SeasonsOf(item)}" : category;
-    }
+        string.Join(", ", item.Seasons);
 
     private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
     {
@@ -194,7 +193,7 @@ public sealed class Tracker : INotifyPropertyChanged
         .GroupBy(goal => goal.Item.Festival!)
         .OrderBy(group => group.Key.Season)
         .ThenBy(group => group.Key.Day)
-        .Select(group => new PlaceGroup(group.Key.Title, BuildMixedParts(group)))
+        .Select(group => new PlaceGroup(group.Key.Name, BuildMixedParts(group)) { Tags = [Tag.ForDate(group.Key)] })
         .ToList();
 
     /// <summary>All of them together, each with its festival. The ones you can get at any time are at the end.</summary>
@@ -205,7 +204,10 @@ public sealed class Tracker : INotifyPropertyChanged
             .OrderBy(group => group.Key is null)
             .ThenBy(group => group.Key?.Season)
             .ThenBy(group => group.Key?.Day)
-            .Select(group => new PartGroup(group.Key?.Name ?? "Any time", InOrder(group), group, group.Key?.Date ?? "no festival needed"))
+            .Select(group => new PartGroup(group.Key?.Name ?? "Any time", InOrder(group), group, group.Key is null ? "no festival needed" : "")
+            {
+                Tags = group.Key is { } festival ? [Tag.ForDate(festival)] : [],
+            })
             .ToList();
         return parts.Count == 0 ? [] : [new PlaceGroup("Collect them all for the Deluxe Scarecrow", parts)];
     }
