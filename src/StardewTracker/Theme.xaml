@@ -54,7 +54,7 @@
                             <Setter TargetName="Face" Property="Background" Value="{StaticResource PickedBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -97,7 +97,7 @@
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -178,7 +178,7 @@
                             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource PinkBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -232,7 +232,7 @@
                             <Setter TargetName="Knob" Property="Background" Value="{StaticResource PinkBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Knob" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Knob" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -289,7 +289,7 @@
                             <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource PinkLineBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -365,7 +365,7 @@
                             <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource PinkBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

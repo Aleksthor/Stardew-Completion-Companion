@@ -62,10 +62,11 @@ jobs:
           body = bytes([1, len(name)]) + name + struct.pack("<I", 0) + bytes([0, 1]) + struct.pack("<5I", 0, w, h, 1, len(px)) + px
           (game.parent / "Characters").mkdir()
           (game.parent / "Characters" / "Junimo.xnb").write_bytes(b"XNBw\x05\x00" + struct.pack("<I", len(body) + 10) + body)
+          print("ANIMATION", ctypes.windll.user32.SystemParametersInfoW(0x1043, 0, ctypes.c_void_p(1), 0), flush=True)
           start(); win.maximize(); time.sleep(1); shot("1-no-game")
-          click("RadioButton", "Farming"); click("Button", "Cherry")
-          for i in range(3): shot(f"2-done-{i}")
-          print("CPU", app.cpu_usage(interval=4))
+          click("RadioButton", "Farming"); [c for c in win.descendants(control_type="Button") if c.window_text() == "Cherry"][0].click_input()
+          for i in range(4): shot(f"2-done-{i}")
+          print("CPU", app.cpu_usage(interval=6), os.cpu_count(), flush=True)
           click("RadioButton", "Winter"); click("RadioButton", "Fishing"); shot("3-winter")
           app.kill()
           (data / "game-folder.txt").write_text(str(Path("fake").resolve()))
@@ -73,9 +74,8 @@ jobs:
           from PIL import Image
           Image.linear_gradient("L").resize((4000, 1500)).convert("RGB").save(data / "scenery" / "Spring", "JPEG")
           start(); win.maximize(); time.sleep(1); shot("4-game-and-own-picture")
-          click("Button", "Scenery"); click("MenuItem", "Go back to this tab's painted scene") if [c for c in win.descendants(control_type="MenuItem")] else win.type_keys("{UP}{ENTER}")
-          time.sleep(1); shot("5-back-to-painted"); print("LEFT", list((data / "scenery").iterdir()))
-          win.restore(); time.sleep(1); shot("6-restored")
+          for n in ("Fall", "Any season"): click("RadioButton", n); shot("5-" + n.replace(" ", "-"))
+          click("Button", "Rename"); shot("6-rename")
           app.kill()
       - name: Print the pictures
         if: always()
