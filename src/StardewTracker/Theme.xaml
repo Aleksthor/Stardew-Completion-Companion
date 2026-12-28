@@ -19,6 +19,7 @@
 
     <!-- A tab with its name and how much of it is done. -->
     <Style x:Key="ProgressTab" TargetType="TabItem">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
         <Setter Property="Foreground" Value="{StaticResource QuietBrush}" />
         <Setter Property="Template">
             <Setter.Value>

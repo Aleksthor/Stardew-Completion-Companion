@@ -41,7 +41,7 @@ jobs:
               ImageGrab.grab().save(f"shots/{prefix}-start.png")
               for season, cat, click in tabs:
                   for t in (season, cat):
-                      item = [i for i in win.descendants(control_type="TabItem") if any(c.window_text() == t for c in i.descendants())][0]
+                      item = [i for i in win.descendants(control_type="TabItem") if i.window_text() == t][0]
                       item.click_input(); time.sleep(1)
                   for n in click:
                       b = [b for b in win.descendants(control_type="Button") + win.descendants(control_type="CheckBox") if b.window_text() == n][0]
@@ -52,8 +52,15 @@ jobs:
           (data / "game-folder.txt").write_text(str(Path("fake").resolve()))
           run("icons", [("Spring", "Fishing", ["Anchovy"]), ("Spring", "Farming", ["Potato"]), ("Any season", "Mining", [])])
           print((data / "progress.json").read_text())
-      - uses: actions/upload-artifact@v4
+      - name: Print the pictures
         if: always()
-        with:
-          name: shots
-          path: shots
+        shell: python
+        run: |
+          import base64, io
+          from pathlib import Path
+          from PIL import Image
+          for f in sorted(Path("shots").glob("*.png")):
+              b = io.BytesIO(); Image.open(f).convert("RGB").quantize(96).save(b, "PNG", optimize=True)
+              t = base64.b64encode(b.getvalue()).decode()
+              print("SHOT", f.stem)
+              for n in range(0, len(t), 4000): print("DATA", t[n:n+4000])

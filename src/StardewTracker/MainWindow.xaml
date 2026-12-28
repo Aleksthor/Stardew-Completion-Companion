@@ -74,7 +74,7 @@
 
         <!-- A place that needs items, such as the Community Center. -->
         <DataTemplate DataType="{x:Type core:PlaceGroup}">
-            <Expander IsExpanded="True" Foreground="{StaticResource TextBrush}" Margin="0,0,0,14">
+            <Expander IsExpanded="True" AutomationProperties.Name="{Binding Title}" Foreground="{StaticResource TextBrush}" Margin="0,0,0,14">
                 <Expander.Header>
                     <StackPanel Orientation="Horizontal" Margin="6,0,0,0">
                         <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" />
