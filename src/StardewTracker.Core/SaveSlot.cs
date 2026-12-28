@@ -49,6 +49,9 @@ public sealed class SaveSlot : INotifyPropertyChanged
         }
     }
 
+    /// <summary>What screen readers say for it in the drop-down.</summary>
+    public override string ToString() => Name;
+
     public void Rename(string name)
     {
         var old = Name;
