@@ -17,8 +17,17 @@ public sealed record GameItem
     /// <summary>The seasons you can get it in. Empty means it isn't tied to a season.</summary>
     public IReadOnlyList<Season> Seasons { get; init; } = [];
 
-    /// <summary>Where, when and how to get it.</summary>
-    public string How { get; init; } = "";
+    /// <summary>Where to get it, such as "Mountain Lake" or "Keg: hops".</summary>
+    public string Where { get; init; } = "";
+
+    /// <summary>The time of day a fish bites. Empty for everything else.</summary>
+    public string Time { get; init; } = "";
+
+    /// <summary>The weather a fish needs: "Sunny", "Rainy" or "Any". Empty for everything else.</summary>
+    public string Weather { get; init; } = "";
+
+    /// <summary>Which picture in the game's item sheet shows it, counted from the top left.</summary>
+    public int? Sprite { get; init; }
 
     /// <summary>Every place that needs this item.</summary>
     public required IReadOnlyList<Need> Needs { get; init; }

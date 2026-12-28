@@ -9,6 +9,13 @@
     <SolidColorBrush x:Key="AccentBrush" Color="#4E7D2D" />
     <SolidColorBrush x:Key="HoverBrush" Color="#F3E6C8" />
     <SolidColorBrush x:Key="ErrorBrush" Color="#A3271B" />
+    <SolidColorBrush x:Key="SlotBrush" Color="#F3E6C8" />
+    <SolidColorBrush x:Key="DoneBrush" Color="#BFE3A1" />
+    <SolidColorBrush x:Key="DoneLineBrush" Color="#4E7D2D" />
+    <SolidColorBrush x:Key="CoveredBrush" Color="#E9F3DD" />
+    <SolidColorBrush x:Key="SunnyBrush" Color="#FFE08A" />
+    <SolidColorBrush x:Key="RainyBrush" Color="#BBD9F2" />
+    <SolidColorBrush x:Key="AnyWeatherBrush" Color="#E8DFCB" />
 
     <!-- A tab with its name and how much of it is done. -->
     <Style x:Key="ProgressTab" TargetType="TabItem">
@@ -46,5 +53,54 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource ProgressTab}" />
         <Setter Property="SelectedIndex" Value="0" />
+    </Style>
+
+    <!-- The clickable box for one item. Green when done, pale green when its bundle no longer needs it. -->
+    <Style x:Key="ItemBox" TargetType="ToggleButton">
+        <Setter Property="Width" Value="262" />
+        <Setter Property="Height" Value="124" />
+        <Setter Property="Margin" Value="0,0,10,10" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Background" Value="{StaticResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Box" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
+                            CornerRadius="8" Padding="10">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsCovered}" Value="True">
+                <Setter Property="Background" Value="{StaticResource CoveredBrush}" />
+                <Setter Property="Opacity" Value="0.7" />
+            </DataTrigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{StaticResource DoneBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource DoneLineBrush}" />
+            </Trigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsSettled}" Value="True" />
+                    <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
+                               Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Collapsed" />
+            </MultiDataTrigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>

@@ -19,6 +19,13 @@ public sealed class ItemCatalogTests
         Assert.Equal(count, Items.SelectMany(item => item.Needs).Count(need => need.Place == place));
 
     [Fact]
+    public void EveryItemSaysWhereToGetItAndRodFishSayTheWeather()
+    {
+        Assert.All(Items, item => Assert.NotEmpty(item.Where));
+        Assert.Equal(62, Items.Count(item => item.Weather is "Sunny" or "Rainy" or "Any" && item.Time.Length > 0));
+    }
+
+    [Fact]
     public void EveryGoalHasItsOwnId()
     {
         var ids = Items.SelectMany(item => item.Needs.Select(need => new Goal(item, need, false).Id)).ToList();

@@ -107,4 +107,19 @@ public sealed class TrackerTests : IDisposable
         goals[0].IsDone = false;
         Assert.Equal(1, tracker.Done);
     }
+
+    [Fact]
+    public void BoxesAreSortedByWhereToGetTheItem()
+    {
+        var items = new[] { ("Tuna", "River"), ("Sardine", "Ocean"), ("Eel", "River") }.Select(fish => new GameItem
+        {
+            Name = fish.Item1,
+            Category = Category.Fishing,
+            Where = fish.Item2,
+            Needs = [new Need { Place = "Fishing collection" }],
+        }).ToList();
+        var tracker = new Tracker(items, new ProgressStore(SavePath));
+
+        Assert.Equal(["Sardine", "Eel", "Tuna"], Tab(tracker, "Any season").Categories[0].Places[0].Goals.Select(g => g.Name));
+    }
 }

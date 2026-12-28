@@ -95,8 +95,8 @@ public sealed class Tracker : INotifyPropertyChanged
         .OrderBy(group => group.Key != "Community Center")
         .ThenBy(group => group.Key, StringComparer.Ordinal)
         .Select(group => new PlaceGroup(group.Key, group
-            .OrderBy(goal => goal.Need.Part, StringComparer.Ordinal)
-            .ThenBy(goal => goal.Name, StringComparer.Ordinal)))
+            .OrderBy(goal => goal.Item.Where, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(goal => goal.Name, StringComparer.OrdinalIgnoreCase)))
         .ToList();
 
     private static (string Place, string Part) BundleOf(Goal goal) => (goal.Need.Place, goal.Need.Part);

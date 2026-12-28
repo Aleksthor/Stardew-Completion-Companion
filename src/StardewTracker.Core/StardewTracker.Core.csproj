@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data\items.json" LogicalName="items.json" />
+    <InternalsVisibleTo Include="StardewTracker.Tests" />
   </ItemGroup>
 
 </Project>

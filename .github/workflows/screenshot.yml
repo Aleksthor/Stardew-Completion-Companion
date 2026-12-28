@@ -1,0 +1,58 @@
+name: Screenshot
+on:
+  push:
+    branches: [season-tabs]
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/StardewTracker -c Release -o out
+      - name: Take pictures
+        shell: python
+        run: |
+          import os, struct, subprocess, json, time
+          from pathlib import Path
+          subprocess.run("pip install pillow pywinauto", check=True, shell=True)
+          from PIL import ImageGrab
+          game = Path("fake/Content/Maps"); game.mkdir(parents=True)
+          w, h = 384, 640
+          px = bytearray()
+          for y in range(h):
+              for x in range(w):
+                  n = y // 16 * 24 + x // 16
+                  on = 2 <= x % 16 < 14 and 2 <= y % 16 < 14
+                  px += bytes([n * 53 % 200, n * 97 % 200, n * 29 % 200, 255]) if on else bytes(4)
+          name = b"Microsoft.Xna.Framework.Content.Texture2DReader"
+          body = bytes([1, len(name)]) + name + struct.pack("<I", 0) + bytes([0, 1]) + struct.pack("<5I", 0, w, h, 1, len(px)) + px
+          (game / "springobjects.xnb").write_bytes(b"XNBw\x05\x00" + struct.pack("<I", len(body) + 10) + body)
+          data = Path(os.environ["APPDATA"]) / "StardewTracker"; data.mkdir(exist_ok=True)
+          from pywinauto import Application
+          os.makedirs("shots")
+          def run(prefix, tabs):
+              app = Application(backend="uia").start("out/StardewTracker.exe")
+              win = app.window(title="Stardew Tracker"); win.wait("visible", 60); time.sleep(3)
+              win.maximize(); time.sleep(1)
+              for season, cat, click in tabs:
+                  for t in (season, cat):
+                      item = [i for i in win.descendants(control_type="TabItem") if any(c.window_text() == t for c in i.descendants())][0]
+                      item.click_input(); time.sleep(1)
+                  for n in click:
+                      b = [b for b in win.descendants(control_type="Button") + win.descendants(control_type="CheckBox") if b.window_text() == n][0]
+                      b.click_input(); time.sleep(0.5)
+                  ImageGrab.grab().save(f"shots/{prefix}-{season}-{cat}.png")
+              app.kill()
+          run("noicons", [("Spring", "Fishing", ["Catfish", "Shad"]), ("Any season", "Fishing", ["Clam", "Cockle"])])
+          (data / "game-folder.txt").write_text(str(Path("fake").resolve()))
+          run("icons", [("Spring", "Fishing", ["Anchovy"]), ("Spring", "Farming", ["Potato"]), ("Any season", "Mining", [])])
+          print((data / "progress.json").read_text())
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots

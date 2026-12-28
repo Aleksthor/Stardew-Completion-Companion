@@ -7,8 +7,11 @@ public sealed class ProgressStore(string path)
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StardewTracker", "progress.json");
+    /// <summary>The app's own folder in %AppData%.</summary>
+    public static string Folder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StardewTracker");
+
+    public static string DefaultPath => Path.Combine(Folder, "progress.json");
 
     public HashSet<string> Load()
     {

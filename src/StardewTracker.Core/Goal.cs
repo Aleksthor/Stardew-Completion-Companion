@@ -26,7 +26,9 @@ public sealed class Goal(GameItem item, Need need, bool isDone) : INotifyPropert
     public string Requirement =>
         string.Join(": ", new[] { Need.Part, Need.Note }.Where(text => text.Length > 0));
 
-    public string How => Item.How;
+    /// <summary>Everything about it in full, for when the box is too small to show it all.</summary>
+    public string Details => string.Join("\n", new[] { Name, Item.Where, Item.Time, Requirement }
+        .Where(text => text.Length > 0));
 
     public bool IsDone
     {
