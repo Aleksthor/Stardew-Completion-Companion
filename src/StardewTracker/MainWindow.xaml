@@ -19,7 +19,10 @@
         <!-- One item: a box you click when it's done. -->
         <DataTemplate DataType="{x:Type core:Goal}">
             <ToggleButton IsChecked="{Binding IsDone}" Style="{StaticResource ItemBox}"
-                          ToolTip="{Binding Details}" AutomationProperties.Name="{Binding Name}">
+                          AutomationProperties.Name="{Binding Name}">
+                <ToggleButton.ToolTip>
+                    <TextBlock Text="{Binding Details, Mode=OneWay}" TextWrapping="Wrap" MaxWidth="360" />
+                </ToggleButton.ToolTip>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -158,9 +161,28 @@
             </Expander>
         </DataTemplate>
 
+        <!-- Half of a season's tab: what is seasonal, or what is there in every season. -->
+        <DataTemplate DataType="{x:Type core:Section}">
+            <StackPanel>
+                <DockPanel x:Name="SectionHeading" Margin="4,2,6,10">
+                    <TextBlock Text="{Binding Title}" FontFamily="{StaticResource TitleFont}" FontSize="25" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding Progress, Mode=OneWay}" Margin="10,0,0,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource QuietBrush}" />
+                    <Border Height="3" CornerRadius="1.5" Margin="14,2,0,0" Background="{StaticResource PinkBrush}" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Places}" Focusable="False" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasTitle, Mode=OneWay}" Value="False">
+                    <Setter TargetName="SectionHeading" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type core:CategoryTab}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
-                <ItemsControl ItemsSource="{Binding Places}" Margin="0,8,12,0" Focusable="False" />
+                <ItemsControl ItemsSource="{Binding Sections}" Margin="0,8,12,0" Focusable="False" />
             </ScrollViewer>
         </DataTemplate>
 

@@ -18,6 +18,7 @@ public sealed class ItemCatalogTests
     [InlineData("Museum", 95)]
     [InlineData("Shipping collection", 154)]
     [InlineData("Cooking collection", 81)]
+    [InlineData("Cooking ingredients", 82)]
     public void EveryPlaceHasAllItsItems(string place, int count) =>
         Assert.Equal(count, Items.SelectMany(item => item.Needs).Count(need => need.Place == place));
 
@@ -52,6 +53,17 @@ public sealed class ItemCatalogTests
         Directory.Delete(folder, recursive: true);
 
         Assert.Contains(tracker.Pages.Single(p => p.Title == page).Goals, goal => goal.Name == name);
+    }
+
+    [Fact]
+    public void ThereIsJustEnoughOfEveryIngredientToMakeEveryDishOnce()
+    {
+        var used = Items.SelectMany(item => item.Uses).GroupBy(use => use.Key, use => use.Value)
+            .ToDictionary(group => group.Key, group => group.Sum());
+        var listed = Items.SelectMany(item => item.Needs.Where(need => need.Place == "Cooking ingredients")
+            .Select(need => (item.Name, need.Count))).ToDictionary();
+
+        Assert.Equal(listed.OrderBy(pair => pair.Key), used.OrderBy(pair => pair.Key));
     }
 
     [Fact]

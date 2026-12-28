@@ -138,13 +138,25 @@ public abstract class TabChecklist(string title, IEnumerable<Goal> goals) : Chec
     }
 }
 
-/// <summary>A tab such as Fishing, split by where its items are needed.</summary>
-public sealed class CategoryTab(Category category, IReadOnlyList<PlaceGroup> places)
-    : TabChecklist(TitleOf(category), places.SelectMany(place => place.Goals))
+/// <summary>
+/// One half of a season's tab: what won't be there in every season, or what always is.
+/// On the other pages everything is in one section without a title.
+/// </summary>
+public sealed class Section(string title, IReadOnlyList<PlaceGroup> places)
+    : Checklist(title, places.SelectMany(place => place.Goals))
+{
+    public bool HasTitle => Title.Length > 0;
+
+    public IReadOnlyList<PlaceGroup> Places { get; } = places;
+}
+
+/// <summary>A tab such as Fishing, split by season or not, and then by where its items are needed.</summary>
+public sealed class CategoryTab(Category category, IReadOnlyList<Section> sections)
+    : TabChecklist(TitleOf(category), sections.SelectMany(section => section.Goals))
 {
     public Category Category { get; } = category;
 
-    public IReadOnlyList<PlaceGroup> Places { get; } = places;
+    public IReadOnlyList<Section> Sections { get; } = sections;
 
     internal static string TitleOf(Category category) =>
         category == Category.ArtisanGoods ? "Artisan goods" : category.ToString();

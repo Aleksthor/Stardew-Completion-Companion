@@ -6,6 +6,10 @@ namespace StardewTracker.Core;
 /// <summary>All the pages for one saved game. Saves by itself whenever something changes.</summary>
 public sealed class Tracker : INotifyPropertyChanged
 {
+    /// <summary>Where the dishes to make are, and what goes into them.</summary>
+    private const string Dishes = "Cooking collection";
+    private const string Ingredients = "Cooking ingredients";
+
     private static readonly Category[] SeasonalCategories = [Category.Fishing, Category.Farming, Category.Foraging];
 
     // Puts 2,500g before 10,000g.
@@ -15,6 +19,8 @@ public sealed class Tracker : INotifyPropertyChanged
     private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
     private readonly ILookup<(string Place, string Part), Goal> _parts;
+    private readonly IReadOnlyList<Goal> _dishes;
+    private readonly Dictionary<string, Goal> _ingredients;
     private string _saveError = "";
 
     public Tracker(IReadOnlyList<GameItem> items, SaveSlot save)
@@ -27,20 +33,21 @@ public sealed class Tracker : INotifyPropertyChanged
         {
             if (!save.Counts.TryGetValue(goal.Id, out var have))
                 continue;
-            goal.Have = have;
-            save.Counts[goal.Id] = goal.Have; // Never more than the goal needs.
+            goal.Collected = have;
+            save.Counts[goal.Id] = goal.Collected; // Never more than the goal needs.
         }
+
+        _ingredients = _goals.Where(goal => goal.Need.Place == Ingredients).ToDictionary(goal => goal.Name);
+        _dishes = _goals.Where(goal => goal.Need.Place == Dishes).ToList();
+        foreach (var dish in _dishes.Where(dish => dish.IsDone))
+            UpdateIngredients(dish);
 
         foreach (var bundle in _parts.Where(part => part.First().Need.Pick > 0))
             UpdateCovered(bundle);
 
         foreach (var goal in _goals)
         {
-            goal.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName == nameof(Goal.Have))
-                    OnHaveChanged(goal);
-            };
+            goal.Edited += () => OnEdited(goal);
         }
 
         Menu =
@@ -138,9 +145,21 @@ public sealed class Tracker : INotifyPropertyChanged
             .Where(goal => shown.Contains(goal.Item.Category) && (belongs is null || belongs(goal.Item)))
             .GroupBy(goal => goal.Item.Category)
             .OrderBy(group => group.Key)
-            .Select(group => new CategoryTab(group.Key, BuildPlaces(group)))
+            .Select(group => new CategoryTab(group.Key, BuildSections(group)))
             .ToList();
         return new Page(title, categories);
+    }
+
+    /// <summary>In a season, what you could miss comes first and what is there all year goes below it.</summary>
+    private List<Section> BuildSections(IGrouping<Category, Goal> goals)
+    {
+        if (!SeasonalCategories.Contains(goals.Key))
+            return [new Section("", BuildPlaces(goals))];
+        return goals
+            .GroupBy(goal => goal.Item.Seasons.Count == 0)
+            .OrderBy(group => group.Key)
+            .Select(group => new Section(group.Key ? "Every season" : "Seasonal", BuildPlaces(group)))
+            .ToList();
     }
 
     private List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
@@ -183,6 +202,16 @@ public sealed class Tracker : INotifyPropertyChanged
             goal.IsCovered = hasEnough && !goal.IsDone;
     }
 
+    /// <summary>What went into a dish that is made counts as collected, and no longer when the dish is undone.</summary>
+    private void UpdateIngredients(Goal dish)
+    {
+        foreach (var name in dish.Item.Uses.Keys)
+        {
+            if (_ingredients.TryGetValue(name, out var ingredient))
+                ingredient.Used = _dishes.Where(other => other.IsDone).Sum(other => other.Item.Uses.GetValueOrDefault(name));
+        }
+    }
+
     private void Open(Page page)
     {
         OpenPage = page;
@@ -198,14 +227,16 @@ public sealed class Tracker : INotifyPropertyChanged
             page.ShowCategory(category);
     }
 
-    private void OnHaveChanged(Goal goal)
+    private void OnEdited(Goal goal)
     {
+        if (goal.Need.Place == Dishes)
+            UpdateIngredients(goal);
         if (goal.Need.Pick > 0)
             UpdateCovered(_parts[PartOf(goal)]);
 
         // Ids that aren't in this version's item list stay in the save, so they are never lost.
-        if (goal.Have > 0)
-            _save.Counts[goal.Id] = goal.Have;
+        if (goal.Collected > 0)
+            _save.Counts[goal.Id] = goal.Collected;
         else
             _save.Counts.Remove(goal.Id);
 

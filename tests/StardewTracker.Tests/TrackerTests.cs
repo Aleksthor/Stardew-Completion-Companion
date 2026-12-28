@@ -45,7 +45,7 @@ public sealed class TrackerTests : IDisposable
     {
         var fishing = PageOf(Open(), "Spring").Categories[0];
 
-        Assert.Equal(["Community Center", "Museum"], fishing.Places.Select(place => place.Title));
+        Assert.Equal(["Community Center", "Museum"], fishing.Sections[0].Places.Select(place => place.Title));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class TrackerTests : IDisposable
             Item("Apple", Category.Farming, [Season.Fall], Bundle("Artisan Bundle", 2)),
             Item("Peach", Category.Farming, [Season.Summer], Bundle("Artisan Bundle", 2)),
             Item("Parsnip", Category.Farming, [Season.Spring], Bundle("Spring Crops Bundle")));
-        var parts = PageOf(tracker, "Spring").Categories[0].Places[0].Parts;
+        var parts = PageOf(tracker, "Spring").Categories[0].Sections[0].Places[0].Parts;
 
         Assert.Equal(["Artisan Bundle", "Spring Crops Bundle"], parts.Select(part => part.Title));
         Assert.Equal("Cherry", Assert.Single(parts[0].Goals).Name);
@@ -96,10 +96,10 @@ public sealed class TrackerTests : IDisposable
     {
         var tracker = Open();
 
-        PageOf(tracker, "Spring").Categories[0].Places[0].Goals[0].IsDone = true;
+        PageOf(tracker, "Spring").Categories[0].Sections[0].Places[0].Goals[0].IsDone = true;
 
         Assert.Equal(1, PageOf(tracker, "Fall").Done);
-        Assert.False(PageOf(tracker, "Fall").Categories[0].Places[1].Goals[0].IsDone);
+        Assert.False(PageOf(tracker, "Fall").Categories[0].Sections[0].Places[1].Goals[0].IsDone);
         Assert.Equal(1, tracker.Done);
     }
 
@@ -148,7 +148,7 @@ public sealed class TrackerTests : IDisposable
         var items = new[] { ("Tuna 10", "River"), ("Sardine", "Ocean"), ("Tuna 9", "River") }.Select(fish =>
             Item(fish.Item1, Category.Fishing, [], new Need { Place = "Fishing collection" }) with { Where = fish.Item2 });
 
-        var place = PageOf(Open([.. items]), "Winter").Categories[0].Places[0];
+        var place = PageOf(Open([.. items]), "Winter").Categories[0].Sections[0].Places[0];
 
         Assert.Equal(["Sardine", "Tuna 9", "Tuna 10"], place.Goals.Select(goal => goal.Name));
     }
@@ -160,7 +160,48 @@ public sealed class TrackerTests : IDisposable
             Item(dish.Item1, Category.Cooking, [], new Need { Place = "Cooking collection" }) with { Where = dish.Item2 });
 
         Assert.Equal(["Stir Fry", "Coleslaw", "Omelet"],
-            PageOf(Open([.. items]), "Cooking").Categories[0].Places[0].Goals.Select(goal => goal.Name));
+            PageOf(Open([.. items]), "Cooking").Categories[0].Sections[0].Places[0].Goals.Select(goal => goal.Name));
+    }
+
+    [Fact]
+    public void ASeasonStartsWithWhatIsSeasonalAndEndsWithWhatIsAlwaysThere()
+    {
+        var tracker = Open();
+        IEnumerable<(string, string)> Boxes(string page, int tab) => PageOf(tracker, page).Categories[tab].Sections
+            .SelectMany(section => section.Goals.Select(goal => (section.Title, goal.Name)));
+
+        Assert.Equal([("Seasonal", "Parsnip"), ("Every season", "Hay")], Boxes("Spring", 1));
+        Assert.Equal([("Every season", "Hay")], Boxes("Summer", 0));
+        Assert.Equal([("", "Quartz")], Boxes("Mining", 0));
+    }
+
+    [Fact]
+    public void WhatWentIntoAMadeDishCountsAsCollectedUntilTheDishIsUndone()
+    {
+        GameItem Dish(string name, int corn) => Item(name, Category.Cooking, [], new Need { Place = "Cooking collection" })
+            with { Uses = new Dictionary<string, int> { ["Corn"] = corn } };
+        GameItem[] items = [Dish("Tortilla", 1), Dish("Fish Taco", 2),
+            Item("Corn", Category.Farming, [Season.Fall], new Need { Place = "Cooking ingredients", Count = 3 })];
+        var tracker = Open(items);
+        var dishes = PageOf(tracker, "Cooking").Goals;
+        var corn = PageOf(tracker, "Fall").Goals[0];
+
+        dishes[1].IsDone = true;
+        Assert.Equal(2, corn.Have);
+        corn.Have--;
+        Assert.Equal(2, corn.Have);
+        Assert.Equal(2, PageOf(Open(items), "Fall").Goals[0].Have);
+
+        // Corn counted by hand is what the dishes are made from, so it isn't counted twice.
+        corn.Have = 3;
+        dishes[0].IsDone = true;
+        Assert.Equal(3, corn.Have);
+
+        dishes[0].IsDone = dishes[1].IsDone = false;
+        Assert.Equal(3, corn.Have);
+        corn.IsDone = false;
+        Assert.Equal(0, corn.Have);
+        Assert.Equal(0, Open(items).Done);
     }
 
     [Fact]

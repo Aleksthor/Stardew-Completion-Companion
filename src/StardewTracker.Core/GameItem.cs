@@ -32,6 +32,11 @@ public sealed record GameItem
     /// <summary>Which picture in the game's item sheet shows it, counted from the top left.</summary>
     public int? Sprite { get; init; }
 
+    /// <summary>
+    /// For a dish, everything that goes into it and how much. A dish that takes another dish lists what that one is made of.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Uses { get; init; } = new Dictionary<string, int>();
+
     /// <summary>Every place that needs this item.</summary>
     public required IReadOnlyList<Need> Needs { get; init; }
 }
