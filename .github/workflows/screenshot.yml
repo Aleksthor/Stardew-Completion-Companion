@@ -42,7 +42,7 @@ jobs:
           (big / "Craftables.xnb").write_bytes(b"XNBw\x05\x00" + struct.pack("<I", len(bbody) + 10) + bbody)
           (game / "springobjects.xnb").write_bytes(b"XNBw\x05\x00" + struct.pack("<I", len(body) + 10) + body)
           data = Path(os.environ["APPDATA"]) / "StardewTracker"; data.mkdir(exist_ok=True)
-          import win32api, win32con
+          import win32api, win32con, win32gui
           m = win32api.EnumDisplaySettings(None, win32con.ENUM_CURRENT_SETTINGS); m.PelsWidth, m.PelsHeight = 1920, 1080
           m.Fields = win32con.DM_PELSWIDTH | win32con.DM_PELSHEIGHT; print('display', win32api.ChangeDisplaySettings(m, 0))
           from pywinauto import Application
@@ -66,10 +66,11 @@ jobs:
               time.sleep(.8)
           from pywinauto import mouse
           def down(n): [mouse.scroll(coords=(1100, 600), wheel_dist=-1) for _ in range(n)]; time.sleep(.8)
-          click('RadioButton','Other'); down(22); shot('1-other'); down(40); shot('2-other-end')
-          b = [c for c in win.descendants(control_type='Text') if c.window_text() == 'see all 8']; print(len(b)); b[0].click_input(); time.sleep(.8); shot('3-all8')
-          click('Button','Back'); click('RadioButton','Festivals'); down(60); shot('4-festivals-end')
+          click('RadioButton','Rarecrows'); shot('1-rarecrows'); down(40); shot('2-rarecrows-end')
+          click('RadioButton','Farm supplies'); shot('3-supplies')
+          click('RadioButton','Festivals'); down(60); shot('4-festivals-end')
           click('RadioButton','Spring'); shot('5-spring')
+          win32gui.MoveWindow(win.handle, 0, 0, 900, 620, True); time.sleep(1); click('RadioButton','Rarecrows'); shot('6-small')
           app.kill()
           for f in (data / "saves").glob("*.json"): print(f.read_text())
       - name: Print the pictures
