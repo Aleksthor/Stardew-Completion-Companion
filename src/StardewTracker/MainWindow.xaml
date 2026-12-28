@@ -57,7 +57,7 @@
                             <RepeatButton Content="+" Style="{StaticResource PlainButton}" Width="26" Height="24"
                                           Padding="0" Click="OnMore" AutomationProperties.Name="One more" />
                         </StackPanel>
-                        <TextBlock x:Name="RequirementText" DockPanel.Dock="Bottom" Text="{Binding Requirement}"
+                        <TextBlock x:Name="RequirementText" DockPanel.Dock="Bottom" Text="{Binding Need.Note}"
                                    FontSize="12" Foreground="{StaticResource QuietBrush}" TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis" MaxHeight="33" />
                     </DockPanel>
@@ -82,6 +82,31 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
+        <!-- One bundle, with its boxes under it. -->
+        <DataTemplate DataType="{x:Type core:PartGroup}">
+            <StackPanel Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Margin="2,2,0,8"
+                            Visibility="{Binding HasTitle, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}">
+                    <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="10,0,0,0"
+                               Foreground="{StaticResource QuietBrush}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Goals}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsComplete, Mode=OneWay}" Value="True">
+                    <Setter TargetName="PartTitle" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                    <Setter TargetName="PartProgress" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <!-- A place that needs items, such as the Community Center. -->
         <DataTemplate DataType="{x:Type core:PlaceGroup}">
             <Expander IsExpanded="True" AutomationProperties.Name="{Binding Title}" Foreground="{StaticResource TextBrush}" Margin="0,0,0,14">
@@ -92,13 +117,7 @@
                                    Foreground="{StaticResource QuietBrush}" />
                     </StackPanel>
                 </Expander.Header>
-                <ItemsControl ItemsSource="{Binding Goals}" Margin="0,10,0,0" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Parts}" Margin="0,8,0,0" Focusable="False" />
             </Expander>
         </DataTemplate>
 

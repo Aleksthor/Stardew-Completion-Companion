@@ -35,8 +35,48 @@ public abstract class Checklist : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
 }
 
-/// <summary>The goals for one place, such as the Community Center.</summary>
-public sealed class PlaceGroup(string place, IEnumerable<Goal> goals) : Checklist(place, goals);
+/// <summary>The goals on one tab for one place, such as the Community Center, split by bundle.</summary>
+public sealed class PlaceGroup(string place, IReadOnlyList<PartGroup> parts)
+    : Checklist(place, parts.SelectMany(part => part.Goals))
+{
+    public IReadOnlyList<PartGroup> Parts { get; } = parts;
+}
+
+/// <summary>
+/// The goals on one tab for one part of a place, such as a bundle. The rest of the bundle can be on other tabs,
+/// so it also knows how far along the whole bundle is.
+/// </summary>
+public sealed class PartGroup : Checklist
+{
+    private readonly IReadOnlyList<Goal> _whole;
+    private readonly int _needed;
+
+    public PartGroup(string part, IEnumerable<Goal> goals, IEnumerable<Goal> whole) : base(part, goals)
+    {
+        _whole = whole.ToList();
+        _needed = _whole[0].Need.Pick > 0 ? _whole[0].Need.Pick : _whole.Count;
+        foreach (var goal in _whole)
+        {
+            goal.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName != nameof(Goal.IsDone))
+                    return;
+                Notify(nameof(WholeProgress));
+                Notify(nameof(IsComplete));
+            };
+        }
+    }
+
+    /// <summary>False for places that aren't split up, which then need no heading.</summary>
+    public bool HasTitle => Title.Length > 0;
+
+    /// <summary>True when the whole bundle is done, on every tab.</summary>
+    public bool IsComplete => WholeDone == _needed;
+
+    public string WholeProgress => $"{WholeDone} / {_needed} in total";
+
+    private int WholeDone => Math.Min(_whole.Count(goal => goal.IsDone), _needed);
+}
 
 /// <summary>A checklist with a tab button. Clicking the button opens it.</summary>
 public abstract class TabChecklist(string title, IEnumerable<Goal> goals) : Checklist(title, goals)

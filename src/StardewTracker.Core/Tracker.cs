@@ -11,7 +11,7 @@ public sealed class Tracker : INotifyPropertyChanged
 
     private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
-    private readonly ILookup<(string Place, string Part), Goal> _pickGoals;
+    private readonly ILookup<(string Place, string Part), Goal> _parts;
     private Category _category = Category.Fishing;
     private string _saveError = "";
 
@@ -19,7 +19,7 @@ public sealed class Tracker : INotifyPropertyChanged
     {
         _save = save;
         _goals = items.SelectMany(item => item.Needs.Select(need => new Goal(item, need))).ToList();
-        _pickGoals = _goals.Where(goal => goal.Need.Pick > 0).ToLookup(BundleOf);
+        _parts = _goals.ToLookup(PartOf);
 
         foreach (var goal in _goals)
         {
@@ -29,7 +29,7 @@ public sealed class Tracker : INotifyPropertyChanged
             save.Counts[goal.Id] = goal.Have; // Never more than the goal needs.
         }
 
-        foreach (var bundle in _pickGoals)
+        foreach (var bundle in _parts.Where(part => part.First().Need.Pick > 0))
             UpdateCovered(bundle);
 
         foreach (var goal in _goals)
@@ -105,16 +105,22 @@ public sealed class Tracker : INotifyPropertyChanged
         return new Page(title, categories);
     }
 
-    private static List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
+    private List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
         .GroupBy(goal => goal.Need.Place)
         .OrderBy(group => group.Key != "Community Center")
         .ThenBy(group => group.Key, StringComparer.Ordinal)
-        .Select(group => new PlaceGroup(group.Key, group
-            .OrderBy(goal => goal.Item.Where, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(goal => goal.Name, StringComparer.OrdinalIgnoreCase)))
+        .Select(group => new PlaceGroup(group.Key, BuildParts(group)))
         .ToList();
 
-    private static (string Place, string Part) BundleOf(Goal goal) => (goal.Need.Place, goal.Need.Part);
+    private List<PartGroup> BuildParts(IEnumerable<Goal> goals) => goals
+        .GroupBy(PartOf)
+        .OrderBy(group => group.Key.Part, StringComparer.Ordinal)
+        .Select(group => new PartGroup(group.Key.Part, group
+            .OrderBy(goal => goal.Item.Where, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(goal => goal.Name, StringComparer.OrdinalIgnoreCase), _parts[group.Key]))
+        .ToList();
+
+    private static (string Place, string Part) PartOf(Goal goal) => (goal.Need.Place, goal.Need.Part);
 
     /// <summary>When a bundle that takes any few items has enough, the rest of it isn't needed.</summary>
     private static void UpdateCovered(IEnumerable<Goal> bundle)
@@ -144,7 +150,7 @@ public sealed class Tracker : INotifyPropertyChanged
     private void OnHaveChanged(Goal goal)
     {
         if (goal.Need.Pick > 0)
-            UpdateCovered(_pickGoals[BundleOf(goal)]);
+            UpdateCovered(_parts[PartOf(goal)]);
 
         // Ids that aren't in this version's item list stay in the save, so they are never lost.
         if (goal.Have > 0)

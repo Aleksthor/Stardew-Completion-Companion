@@ -47,6 +47,29 @@ public sealed class TrackerTests : IDisposable
     }
 
     [Fact]
+    public void ABundleHasItsOwnPartThatCountsAllItsItemsOnEveryTab()
+    {
+        Need Bundle(string part, int pick = 0) => new() { Place = "Community Center", Part = part, Pick = pick };
+        var tracker = Open(
+            Item("Cherry", Category.Farming, [Season.Spring], Bundle("Artisan Bundle", 2)),
+            Item("Apple", Category.Farming, [Season.Fall], Bundle("Artisan Bundle", 2)),
+            Item("Peach", Category.Farming, [Season.Summer], Bundle("Artisan Bundle", 2)),
+            Item("Parsnip", Category.Farming, [Season.Spring], Bundle("Spring Crops Bundle")));
+        var parts = PageOf(tracker, "Spring").Categories[0].Places[0].Parts;
+
+        Assert.Equal(["Artisan Bundle", "Spring Crops Bundle"], parts.Select(part => part.Title));
+        Assert.Equal("Cherry", Assert.Single(parts[0].Goals).Name);
+
+        PageOf(tracker, "Fall").Goals[0].IsDone = true;
+        Assert.Equal("1 / 2 in total", parts[0].WholeProgress);
+        Assert.False(parts[0].IsComplete);
+
+        PageOf(tracker, "Summer").Goals[0].IsDone = true;
+        Assert.True(parts[0].IsComplete);
+        Assert.True(parts[0].Goals[0].IsCovered);
+    }
+
+    [Fact]
     public void SwitchingSeasonKeepsTheSameCategoryOpen()
     {
         var tracker = Open();

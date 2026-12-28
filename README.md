@@ -4,7 +4,9 @@ A Windows desktop app that tracks what you still need to complete Stardew Valley
 
 There is a tab for each season and one for everything that isn't tied to a season. Inside each are checklists for fishing, farming, foraging and other things. Mining and artifacts have tabs of their own, because they are the same all year. Everything is split by where the items are needed, such as the Community Center, the raccoon's hut or the movie theater.
 
-Every item is a box that shows where to get it, and for fish the weather and time of day. Click the box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item.
+Every item is a box that shows where to get it, and for fish the weather and time of day. Bundles in the Community Center have a heading each, with how far along the whole bundle is.
+
+Click a box when you are done and it turns green. If more than one is needed, such as 15 of every crop, count them with **-** and **+**, or click the box to go straight to all of them. Boxes are sorted by where to get the item.
 
 An item that you can get in several seasons is one entry: tick it in one season and it is ticked in the others.
 
