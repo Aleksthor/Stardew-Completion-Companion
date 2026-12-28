@@ -174,7 +174,7 @@ public sealed class TrackerTests : IDisposable
 
         var catfish = Assert.Single(tracker.Search("CAT").Groups);
         Assert.Equal(["River Fish Bundle", "Museum"], catfish.Parts.Select(part => part.Title));
-        Assert.Equal(["Community Center", "0 / 1 in total"], catfish.Parts.Select(part => part.Caption));
+        Assert.Equal(["Community Center", "0 / 3 in total"], catfish.Parts.Select(part => part.Caption));
         catfish.Goals[0].IsDone = true;
         Assert.Equal("1 / 2", catfish.Progress);
         Assert.Equal(1, PageOf(tracker, "Fall").Done);
