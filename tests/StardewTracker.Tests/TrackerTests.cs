@@ -34,9 +34,10 @@ public sealed class TrackerTests : IDisposable
     {
         var tracker = Open();
 
-        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Any season", "Mining", "Artifacts", "Other"],
+        Assert.Equal(["Seasons", "All year"], tracker.Menu.Select(group => group.Title));
+        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Mining", "Artifacts", "Animals", "Artisan goods", "Other", "Cooking"],
             tracker.Pages.Select(page => page.Title));
-        Assert.Equal([4, 1, 4, 1, 1, 1, 1, 1], tracker.Pages.Select(page => page.Total));
+        Assert.Equal([4, 1, 4, 1, 1, 1, 0, 0, 1, 0], tracker.Pages.Select(page => page.Total));
     }
 
     [Fact]
@@ -128,7 +129,7 @@ public sealed class TrackerTests : IDisposable
         var items = new[] { "Crab", "Clam", "Snail" }.Select(name => Item(name, Category.Fishing, [],
             new Need { Place = "Community Center", Part = "Crab Pot Bundle", Pick = 2 })).ToArray();
         var tracker = Open(items);
-        var goals = PageOf(tracker, "Any season").Goals;
+        var goals = PageOf(tracker, "Winter").Goals;
 
         goals[0].IsDone = true;
         Assert.Equal(1, tracker.Done);
@@ -147,9 +148,68 @@ public sealed class TrackerTests : IDisposable
         var items = new[] { ("Tuna", "River"), ("Sardine", "Ocean"), ("Eel", "River") }.Select(fish =>
             Item(fish.Item1, Category.Fishing, [], new Need { Place = "Fishing collection" }) with { Where = fish.Item2 });
 
-        var place = PageOf(Open([.. items]), "Any season").Categories[0].Places[0];
+        var place = PageOf(Open([.. items]), "Winter").Categories[0].Places[0];
 
         Assert.Equal(["Sardine", "Eel", "Tuna"], place.Goals.Select(goal => goal.Name));
+    }
+
+    [Fact]
+    public void DishesStayInTheOrderTheyAreListed()
+    {
+        var items = new[] { ("Stir Fry", "Kale"), ("Coleslaw", "Red Cabbage"), ("Omelet", "Any egg") }.Select(dish =>
+            Item(dish.Item1, Category.Cooking, [], new Need { Place = "Cooking collection" }) with { Where = dish.Item2 });
+
+        Assert.Equal(["Stir Fry", "Coleslaw", "Omelet"],
+            PageOf(Open([.. items]), "Cooking").Categories[0].Places[0].Goals.Select(goal => goal.Name));
+    }
+
+    [Fact]
+    public void SearchFindsBoxesOnEveryPageAndSaysWhereTheyBelong()
+    {
+        var tracker = Open();
+
+        var results = tracker.Search(" museum ");
+        Assert.Equal("3 matches", results.Summary);
+        Assert.Equal(["Fishing in Spring, Fall", "Mining", "Artifacts"], results.Groups.Select(group => group.Title));
+
+        var catfish = Assert.Single(tracker.Search("CAT").Groups);
+        Assert.Equal(["Community Center: River Fish Bundle", "Museum"], catfish.Parts.Select(part => part.Title));
+        catfish.Goals[0].IsDone = true;
+        Assert.Equal("1 / 2", catfish.Progress);
+        Assert.Equal(1, PageOf(tracker, "Fall").Done);
+
+        Assert.Single(tracker.Search("river catfish").Groups);
+        Assert.Empty(tracker.Search("river parsnip").Groups);
+    }
+
+    [Fact]
+    public void ALongSearchKeepsTheNamesThatMatch()
+    {
+        var items = Enumerable.Range(0, 100).Select(n => Item($"Dish {n}", Category.Cooking, [],
+            new Need { Place = "Cooking collection" }) with { Where = "Kale" });
+
+        var results = Open([.. items, Item("Kale", Category.Farming, [], new Need { Place = "Crops" })]).Search("kale");
+
+        Assert.Equal("The first 60 of 101 matches", results.Summary);
+        Assert.Equal(60, results.Groups.Sum(group => group.Total));
+        Assert.Equal("Kale", results.Groups[0].Goals[0].Name);
+    }
+
+    [Fact]
+    public void SearchResultsTakeThePlaceOfThePageUntilTheSearchIsCleared()
+    {
+        var model = new AppModel(Items, new SaveLibrary(_folder)) { HideDone = true };
+        model.SearchText = "yam";
+        Assert.Same(model.Results, model.Shown);
+        Assert.False(model.IsHidingDone);
+
+        model.Results!.Groups[0].Goals[0].IsDone = true;
+        model.AddSave("Second farm");
+        Assert.False(model.Results.Groups[0].Goals[0].IsDone);
+
+        model.SearchText = "";
+        Assert.Same(model.Tracker.OpenPage, model.Shown);
+        Assert.True(model.IsHidingDone);
     }
 
     [Fact]

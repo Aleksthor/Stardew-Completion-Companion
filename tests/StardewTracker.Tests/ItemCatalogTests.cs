@@ -17,6 +17,7 @@ public sealed class ItemCatalogTests
     [InlineData("Fishing collection", 72)]
     [InlineData("Museum", 95)]
     [InlineData("Shipping collection", 154)]
+    [InlineData("Cooking collection", 81)]
     public void EveryPlaceHasAllItsItems(string place, int count) =>
         Assert.Equal(count, Items.SelectMany(item => item.Needs).Count(need => need.Place == place));
 
@@ -41,7 +42,9 @@ public sealed class ItemCatalogTests
     [InlineData("Seaweed", "Summer")]
     [InlineData("Sea Jelly", "Fall")]
     [InlineData("Clay", "Other")]
-    [InlineData("Jelly", "Other")]
+    [InlineData("Jelly", "Artisan goods")]
+    [InlineData("Wool", "Animals")]
+    [InlineData("Maki Roll", "Cooking")]
     public void ItemsShowWhereYouWouldLookForThem(string name, string page)
     {
         var folder = Directory.CreateTempSubdirectory().FullName;
@@ -49,6 +52,16 @@ public sealed class ItemCatalogTests
         Directory.Delete(folder, recursive: true);
 
         Assert.Contains(tracker.Pages.Single(p => p.Title == page).Goals, goal => goal.Name == name);
+    }
+
+    [Fact]
+    public void EveryGoalIsOnAPage()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        var tracker = new Tracker(Items, new SaveLibrary(folder).Current);
+        Directory.Delete(folder, recursive: true);
+
+        Assert.Equal(tracker.Total, tracker.Pages.SelectMany(page => page.Goals).Distinct().Count());
     }
 
     [Fact]

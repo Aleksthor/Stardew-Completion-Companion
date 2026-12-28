@@ -5,7 +5,7 @@
         xmlns:core="clr-namespace:StardewTracker.Core;assembly=StardewTracker.Core"
         Title="Stardew Tracker"
         Icon="/Assets/App.ico"
-        Width="1240" Height="860" MinWidth="940" MinHeight="560"
+        Width="1280" Height="860" MinWidth="940" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource PageBrush}"
         Foreground="{StaticResource TextBrush}"
@@ -124,7 +124,7 @@
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsSettled, Mode=OneWay}" Value="True" />
-                        <Condition Binding="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}"
+                        <Condition Binding="{Binding DataContext.IsHidingDone, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"
                                    Value="True" />
                     </MultiDataTrigger.Conditions>
                     <Setter TargetName="Part" Property="Visibility" Value="Collapsed" />
@@ -165,11 +165,31 @@
                     <CheckBox DockPanel.Dock="Right" Content="Hide what's done" VerticalAlignment="Top" Margin="12,6,12,0"
                               IsChecked="{Binding DataContext.HideDone, RelativeSource={RelativeSource AncestorType=Window}}" />
                     <Grid MinHeight="42">
+                        <!-- A page without tabs has its name there instead. -->
+                        <TextBlock x:Name="PageTitle" Text="{Binding Title}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                                   FontWeight="SemiBold" Margin="8,0,0,0" Visibility="Collapsed"
+                                   Foreground="{StaticResource AccentBrush}" />
                         <ItemsControl ItemsSource="{Binding Categories}" Style="{StaticResource TabRow}"
                                       Visibility="{Binding HasTabs, Converter={StaticResource VisibleWhenTrue}, Mode=OneWay}" />
                     </Grid>
                 </DockPanel>
                 <ContentControl Content="{Binding OpenCategory}" Focusable="False" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasTabs, Mode=OneWay}" Value="False">
+                    <Setter TargetName="PageTitle" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type core:SearchResults}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" FontFamily="{StaticResource TitleFont}" FontSize="26"
+                           FontWeight="SemiBold" Margin="8,0,8,4" MinHeight="42" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource AccentBrush}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContextChanged="OnTabShown">
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="0,8,12,0" Focusable="False" />
+                </ScrollViewer>
             </DockPanel>
         </DataTemplate>
     </Window.Resources>
@@ -183,7 +203,7 @@
         <local:JunimoStrip x:Name="Junimos" VerticalAlignment="Bottom" Margin="24,0,24,6"
                            Done="{Binding Tracker.Done, Mode=OneWay}" />
 
-        <DockPanel Margin="28,18,28,64" MaxWidth="1240">
+        <DockPanel Margin="28,18,28,64" MaxWidth="1480">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
                 <Border Background="{StaticResource SignBrush}" BorderBrush="{StaticResource PinkBrush}"
                         BorderThickness="2,2,2,5" CornerRadius="20" Padding="18,7,18,9">
@@ -222,18 +242,54 @@
                 </Border>
             </DockPanel>
 
-            <Border DockPanel.Dock="Top" HorizontalAlignment="Left" Background="{StaticResource SignBrush}" CornerRadius="22"
-                    BorderBrush="{StaticResource LineBrush}" BorderThickness="2" Padding="6,6,0,0" Margin="0,0,0,10">
-                <ItemsControl ItemsSource="{Binding Tracker.Pages}" Style="{StaticResource TabRow}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <RadioButton Style="{StaticResource ProgressTab}">
-                                <Image Source="{Binding Title, Converter={StaticResource TabIcon}}" Width="16" Height="16"
-                                       Margin="0,0,7,0" RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+            <!-- The menu: search, then every section under its heading. -->
+            <Border DockPanel.Dock="Left" Width="226" VerticalAlignment="Top" Background="{StaticResource SignBrush}"
+                    CornerRadius="22" BorderBrush="{StaticResource LineBrush}" BorderThickness="2" Padding="8,10,8,4"
+                    Margin="0,0,12,0">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBox x:Name="SearchBar" Style="{StaticResource SearchBox}" Tag="Search everything"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                 ToolTip="Finds items, ingredients, bundles and places (Ctrl+F)"
+                                 AutomationProperties.Name="Search" PreviewKeyDown="OnSearchKey" />
+                        <Button Content="&#x2715;" HorizontalAlignment="Right" Width="24" Height="24" Margin="0,0,5,1"
+                                Padding="0" FontSize="11" Click="OnClearSearch" AutomationProperties.Name="Clear search">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PlainButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBar}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Tracker.Menu}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,4">
+                                        <TextBlock Text="{Binding Title}" Margin="12,0,0,3" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource QuietBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Pages}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <RadioButton Style="{StaticResource ProgressTab}" Margin="0,0,0,2"
+                                                                 Click="OnPageClicked">
+                                                        <Image Source="{Binding Title, Converter={StaticResource TabIcon}}"
+                                                               Width="16" Height="16" Margin="0,0,8,0"
+                                                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                    </RadioButton>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
 
             <Border Background="{StaticResource PanelBrush}" CornerRadius="26" BorderBrush="{StaticResource LineBrush}"
@@ -260,7 +316,7 @@
                                        Text="The item icons, farm and Junimos come from your own copy of Stardew Valley, which wasn't found." />
                         </DockPanel>
                     </Border>
-                    <ContentControl Content="{Binding Tracker.OpenPage}" Focusable="False" />
+                    <ContentControl Content="{Binding Shown, Mode=OneWay}" Focusable="False" />
                 </DockPanel>
             </Border>
         </DockPanel>

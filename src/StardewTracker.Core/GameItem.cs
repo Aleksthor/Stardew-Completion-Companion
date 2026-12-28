@@ -8,7 +8,7 @@ public enum Season { Spring, Summer, Fall, Winter }
 /// What kind of thing an item is, in the order the tabs are shown. The first three are tabs inside each season.
 /// The rest are the same all year and have pages of their own.
 /// </summary>
-public enum Category { Fishing, Farming, Foraging, Mining, Artifacts, Animals, ArtisanGoods, Other }
+public enum Category { Fishing, Farming, Foraging, Mining, Artifacts, Animals, ArtisanGoods, Other, Cooking }
 
 /// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
 public sealed record GameItem
@@ -20,7 +20,7 @@ public sealed record GameItem
     /// <summary>The seasons you can get it in. Empty means all year.</summary>
     public IReadOnlyList<Season> Seasons { get; init; } = [];
 
-    /// <summary>Where to get it, such as "Mountain Lake" or "Keg: hops".</summary>
+    /// <summary>Where to get it, such as "Mountain Lake" or "Keg: hops". For a dish, what it is cooked from.</summary>
     public string Where { get; init; } = "";
 
     /// <summary>The time of day a fish bites. Empty for everything else.</summary>

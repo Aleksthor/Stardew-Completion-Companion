@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using Microsoft.Win32;
 using StardewTracker.Core;
 
@@ -123,6 +124,39 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, $"That didn't work: {error.Message}", Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void OnPageClicked(object sender, RoutedEventArgs e) => ClearSearch();
+
+    private void OnClearSearch(object sender, RoutedEventArgs e)
+    {
+        ClearSearch();
+        SearchBar.Focus();
+    }
+
+    private void OnSearchKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+            ClearSearch();
+    }
+
+    private void ClearSearch()
+    {
+        // The search waits for a pause in the typing, so set both to have it gone right away.
+        SearchBar.Clear();
+        _model.SearchText = "";
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchBar.Focus();
+            SearchBar.SelectAll();
+            e.Handled = true;
+        }
+
+        base.OnPreviewKeyDown(e);
     }
 
     private void OnFewer(object sender, RoutedEventArgs e) => ChangeCount(sender, -1);

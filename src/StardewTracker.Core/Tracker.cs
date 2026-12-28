@@ -5,10 +5,7 @@ namespace StardewTracker.Core;
 /// <summary>All the pages for one saved game. Saves by itself whenever something changes.</summary>
 public sealed class Tracker : INotifyPropertyChanged
 {
-    public const string AnySeason = "Any season";
-
     private static readonly Category[] SeasonalCategories = [Category.Fishing, Category.Farming, Category.Foraging];
-    private static readonly Category[] OtherCategories = [Category.Animals, Category.ArtisanGoods, Category.Other];
 
     private readonly SaveSlot _save;
     private readonly IReadOnlyList<Goal> _goals;
@@ -41,16 +38,15 @@ public sealed class Tracker : INotifyPropertyChanged
             };
         }
 
-        Pages =
+        Menu =
         [
-            .. Enum.GetValues<Season>().Select(season =>
+            new PageGroup("Seasons", [.. Enum.GetValues<Season>().Select(season =>
                 BuildPage(season.ToString(), SeasonalCategories,
-                    item => item.Seasons.Count == 0 || item.Seasons.Contains(season))),
-            BuildPage(AnySeason, SeasonalCategories, item => item.Seasons.Count == 0),
-            BuildPage("Mining", [Category.Mining]),
-            BuildPage("Artifacts", [Category.Artifacts]),
-            BuildPage("Other", OtherCategories),
+                    item => item.Seasons.Count == 0 || item.Seasons.Contains(season)))]),
+            new PageGroup("All year", [.. Enum.GetValues<Category>().Except(SeasonalCategories).Select(category =>
+                BuildPage(CategoryTab.TitleOf(category), [category]))]),
         ];
+        Pages = [.. Menu.SelectMany(group => group.Pages)];
 
         foreach (var page in Pages)
         {
@@ -65,6 +61,9 @@ public sealed class Tracker : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>The pages under the headings they have in the menu.</summary>
+    public IReadOnlyList<PageGroup> Menu { get; }
 
     public IReadOnlyList<Page> Pages { get; }
 
@@ -99,6 +98,38 @@ public sealed class Tracker : INotifyPropertyChanged
         Open(Pages.First(page => page.Title == other.OpenPage.Title));
     }
 
+    /// <summary>Finds every box whose item, ingredients, spot or bundle has all the typed words in it.</summary>
+    public SearchResults Search(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool Has(string where, string word) => where.Contains(word, StringComparison.CurrentCultureIgnoreCase);
+
+        // Names come first, so they aren't what is left out when there are too many.
+        var found = _goals
+            .Where(goal => words.All(word => Has(goal.Name, word) || Has(goal.Item.Where, word)
+                || Has(goal.Need.Place, word) || Has(goal.Need.Part, word) || Has(goal.Need.Note, word)))
+            .OrderByDescending(goal => words.All(word => Has(goal.Name, word)))
+            .ToList();
+        var groups = found.Take(SearchResults.Most)
+            .GroupBy(goal => (goal.Item.Category, Title: MenuSpotOf(goal.Item)))
+            .OrderBy(group => group.Key.Category)
+            .Select(group => new PlaceGroup(group.Key.Title, BuildParts(group, PlaceAndPart)))
+            .ToList();
+        return new SearchResults(text.Trim(), found.Count, groups);
+    }
+
+    /// <summary>Where the menu has an item, such as "Fishing in Spring, Fall" or "Mining".</summary>
+    private static string MenuSpotOf(GameItem item)
+    {
+        var category = CategoryTab.TitleOf(item.Category);
+        if (!SeasonalCategories.Contains(item.Category))
+            return category;
+        return item.Seasons.Count == 0 ? $"{category} in every season" : $"{category} in {string.Join(", ", item.Seasons)}";
+    }
+
+    private static string PlaceAndPart((string Place, string Part) key) =>
+        key.Part.Length == 0 ? key.Place : $"{key.Place}: {key.Part}";
+
     private Page BuildPage(string title, Category[] shown, Func<GameItem, bool>? belongs = null)
     {
         var categories = _goals
@@ -114,16 +145,19 @@ public sealed class Tracker : INotifyPropertyChanged
         .GroupBy(goal => goal.Need.Place)
         .OrderBy(group => group.Key != "Community Center")
         .ThenBy(group => group.Key, StringComparer.Ordinal)
-        .Select(group => new PlaceGroup(group.Key, BuildParts(group)))
+        .Select(group => new PlaceGroup(group.Key, BuildParts(group, key => key.Part)))
         .ToList();
 
-    private List<PartGroup> BuildParts(IEnumerable<Goal> goals) => goals
+    private List<PartGroup> BuildParts(IEnumerable<Goal> goals, Func<(string Place, string Part), string> titleOf) => goals
         .GroupBy(PartOf)
-        .OrderBy(group => group.Key.Part, StringComparer.Ordinal)
-        .Select(group => new PartGroup(group.Key.Part, group
-            .OrderBy(goal => goal.Item.Where, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(goal => goal.Name, StringComparer.OrdinalIgnoreCase), _parts[group.Key]))
+        .OrderBy(group => titleOf(group.Key), StringComparer.Ordinal)
+        .Select(group => new PartGroup(titleOf(group.Key), InOrder(group), _parts[group.Key]))
         .ToList();
+
+    /// <summary>By where to get the item. Dishes stay as they are listed: by friend, skill or date on TV.</summary>
+    private static IEnumerable<Goal> InOrder(IEnumerable<Goal> goals) => goals
+        .OrderBy(goal => goal.Item.Category == Category.Cooking ? "" : goal.Item.Where, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(goal => goal.Item.Category == Category.Cooking ? "" : goal.Name, StringComparer.OrdinalIgnoreCase);
 
     private static (string Place, string Part) PartOf(Goal goal) => (goal.Need.Place, goal.Need.Part);
 

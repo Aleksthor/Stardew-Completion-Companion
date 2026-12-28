@@ -10,15 +10,7 @@ public abstract class Checklist : INotifyPropertyChanged
         Title = title;
         Goals = goals.Distinct().ToList();
         foreach (var goal in Goals)
-        {
-            goal.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName != nameof(Goal.IsSettled))
-                    return;
-                Notify(nameof(Progress));
-                Notify(nameof(IsSettled));
-            };
-        }
+            goal.PropertyChanged += OnGoalChanged;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -36,8 +28,23 @@ public abstract class Checklist : INotifyPropertyChanged
     /// <summary>Nothing left to do in this list.</summary>
     public bool IsSettled => Done == Total;
 
+    /// <summary>Stops listening to the goals. Only needed for a list that goes away before they do.</summary>
+    internal virtual void Release()
+    {
+        foreach (var goal in Goals)
+            goal.PropertyChanged -= OnGoalChanged;
+    }
+
     protected void Notify(string property) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
+
+    private void OnGoalChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName != nameof(Goal.IsSettled))
+            return;
+        Notify(nameof(Progress));
+        Notify(nameof(IsSettled));
+    }
 }
 
 /// <summary>The goals on one tab for one place, such as the Community Center, split by bundle.</summary>
@@ -45,6 +52,13 @@ public sealed class PlaceGroup(string place, IReadOnlyList<PartGroup> parts)
     : Checklist(place, parts.SelectMany(part => part.Goals))
 {
     public IReadOnlyList<PartGroup> Parts { get; } = parts;
+
+    internal override void Release()
+    {
+        base.Release();
+        foreach (var part in Parts)
+            part.Release();
+    }
 }
 
 /// <summary>
@@ -61,15 +75,7 @@ public sealed class PartGroup : Checklist
         _whole = whole.ToList();
         _needed = _whole[0].Need.Pick > 0 ? _whole[0].Need.Pick : _whole.Count;
         foreach (var goal in _whole)
-        {
-            goal.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName != nameof(Goal.IsDone))
-                    return;
-                Notify(nameof(WholeProgress));
-                Notify(nameof(IsComplete));
-            };
-        }
+            goal.PropertyChanged += OnWholeChanged;
     }
 
     /// <summary>False for places that aren't split up, which then need no heading.</summary>
@@ -81,6 +87,21 @@ public sealed class PartGroup : Checklist
     public string WholeProgress => $"{WholeDone} / {_needed} in total";
 
     private int WholeDone => Math.Min(_whole.Count(goal => goal.IsDone), _needed);
+
+    internal override void Release()
+    {
+        base.Release();
+        foreach (var goal in _whole)
+            goal.PropertyChanged -= OnWholeChanged;
+    }
+
+    private void OnWholeChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName != nameof(Goal.IsDone))
+            return;
+        Notify(nameof(WholeProgress));
+        Notify(nameof(IsComplete));
+    }
 }
 
 /// <summary>A checklist with a tab button. Clicking the button opens it.</summary>
@@ -118,15 +139,11 @@ public sealed class CategoryTab(Category category, IReadOnlyList<PlaceGroup> pla
 
     public IReadOnlyList<PlaceGroup> Places { get; } = places;
 
-    private static string TitleOf(Category category) => category switch
-    {
-        Category.ArtisanGoods => "Artisan goods",
-        Category.Other => "Everything else",
-        _ => category.ToString(),
-    };
+    internal static string TitleOf(Category category) =>
+        category == Category.ArtisanGoods ? "Artisan goods" : category.ToString();
 }
 
-/// <summary>One of the tabs at the top: a season, everything you can get all year, or mining, artifacts and other.</summary>
+/// <summary>One of the sections in the menu: a season, or a category that is the same all year, such as Mining.</summary>
 public sealed class Page(string title, IReadOnlyList<CategoryTab> categories)
     : TabChecklist(title, categories.SelectMany(category => category.Goals))
 {
@@ -147,3 +164,6 @@ public sealed class Page(string title, IReadOnlyList<CategoryTab> categories)
         Notify(nameof(OpenCategory));
     }
 }
+
+/// <summary>A heading in the menu with the pages under it.</summary>
+public sealed record PageGroup(string Title, IReadOnlyList<Page> Pages);
