@@ -13,5 +13,7 @@ public sealed record Festival
     public int LastDay { get; init; }
 
     /// <summary>Its name with the date, such as "Night Market, Winter 15 to 17".</summary>
-    public string Title => $"{Name}, {Season} {Day}{(LastDay > 0 ? $" to {LastDay}" : "")}";
+    public string Title => $"{Name}, {Date}";
+
+    public string Date => LastDay > 0 ? $"{Season} {Day} to {LastDay}" : $"{Season} {Day}";
 }

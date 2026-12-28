@@ -176,8 +176,12 @@ public sealed class CategoryTab(Category category, IReadOnlyList<Section> sectio
 
     public IReadOnlyList<Section> Sections { get; } = sections;
 
-    internal static string TitleOf(Category category) =>
-        category == Category.ArtisanGoods ? "Artisan goods" : category.ToString();
+    internal static string TitleOf(Category category) => category switch
+    {
+        Category.ArtisanGoods => "Artisan goods",
+        Category.FarmSupplies => "Farm supplies",
+        _ => category.ToString(),
+    };
 }
 
 /// <summary>One of the sections in the menu: a season, or a category that is the same all year, such as Mining.</summary>

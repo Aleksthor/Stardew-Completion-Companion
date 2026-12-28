@@ -167,14 +167,19 @@ public sealed class Tracker : INotifyPropertyChanged
         return new Page(title, categories);
     }
 
-    /// <summary>Fish that only a festival has are listed with it too, and not just under fishing.</summary>
+    /// <summary>Fish and rarecrows from a festival are listed with it too, and not just in their own section.</summary>
     private static bool BelongsIn(Category category, GameItem item) =>
         category == Category.Festivals ? item.Festival is not null : item.Category == category;
 
     /// <summary>In a season, what you could miss comes first and what is there all year goes below it.</summary>
     private List<Section> BuildSections(Category category, IReadOnlyList<Goal> goals, bool isSeason)
     {
-        Func<IEnumerable<Goal>, List<PlaceGroup>> build = category == Category.Festivals ? BuildFestivals : BuildPlaces;
+        Func<IEnumerable<Goal>, List<PlaceGroup>> build = category switch
+        {
+            Category.Festivals => BuildFestivals,
+            Category.Rarecrows => BuildRarecrows,
+            _ => BuildPlaces,
+        };
         if (!isSeason)
             return [new Section("", build(goals))];
         return goals
@@ -191,6 +196,19 @@ public sealed class Tracker : INotifyPropertyChanged
         .ThenBy(group => group.Key.Day)
         .Select(group => new PlaceGroup(group.Key.Title, BuildMixedParts(group)))
         .ToList();
+
+    /// <summary>All of them together, each with its festival. The ones you can get at any time are at the end.</summary>
+    private List<PlaceGroup> BuildRarecrows(IEnumerable<Goal> goals)
+    {
+        var parts = goals
+            .GroupBy(goal => goal.Item.Festival)
+            .OrderBy(group => group.Key is null)
+            .ThenBy(group => group.Key?.Season)
+            .ThenBy(group => group.Key?.Day)
+            .Select(group => new PartGroup(group.Key?.Name ?? "Any time", InOrder(group), group, group.Key?.Date ?? "no festival needed"))
+            .ToList();
+        return parts.Count == 0 ? [] : [new PlaceGroup("Collect them all for the Deluxe Scarecrow", parts)];
+    }
 
     private List<PlaceGroup> BuildPlaces(IEnumerable<Goal> goals) => goals
         .GroupBy(goal => goal.Need.Place)

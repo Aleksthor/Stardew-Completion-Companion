@@ -19,7 +19,7 @@ public sealed class TrackerTests : IDisposable
         Item("Parsnip", Category.Farming, [Season.Spring], new Need { Place = "Crops", Count = 15 }),
         Item("Yam", Category.Farming, [Season.Fall], new Need { Place = "Crops", Count = 15 }),
         Item("Hay", Category.Farming, [], new Need { Place = "Crops" }),
-        Item("Clay", Category.Other, [], new Need { Place = "Shipping collection" }),
+        Item("Clay", Category.FarmSupplies, [], new Need { Place = "Shipping collection" }),
         Item("Quartz", Category.Mining, [], new Need { Place = "Museum" }),
         Item("Anchor", Category.Artifacts, [], new Need { Place = "Museum" }),
     ];
@@ -35,9 +35,22 @@ public sealed class TrackerTests : IDisposable
         var tracker = Open();
 
         Assert.Equal(["Seasons", "All year"], tracker.Menu.Select(group => group.Title));
-        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Mining", "Artifacts", "Animals", "Artisan goods", "Other", "Festivals", "Cooking"],
+        Assert.Equal(["Spring", "Summer", "Fall", "Winter", "Mining", "Artifacts", "Animals", "Artisan goods", "Farm supplies", "Festivals", "Rarecrows", "Cooking"],
             tracker.Pages.Select(page => page.Title));
-        Assert.Equal([4, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0], tracker.Pages.Select(page => page.Total));
+        Assert.Equal([4, 1, 4, 1, 1, 1, 0, 0, 1, 0, 0, 0], tracker.Pages.Select(page => page.Total));
+    }
+
+    [Fact]
+    public void ACollectionThatIsAlsoOnOtherPagesLeadsToAllOfIt()
+    {
+        Need ship = new() { Place = "Shipping collection" };
+        var tracker = Open(Item("Clay", Category.FarmSupplies, [], ship), Item("Leek", Category.Foraging, [Season.Spring], ship));
+
+        var place = PageOf(tracker, "Farm supplies").Categories[0].Sections[0].Places[0];
+
+        Assert.Equal(["Leek", "Clay"], tracker.ShowBundle(place.More!.Place, place.More.Part).Spots.Select(spot => spot.Goals[0].Name));
+        Assert.All(PageOf(Open(), "Mining").Categories[0].Sections[0].Places, only => Assert.NotNull(only.More));
+        Assert.All(PageOf(Open(), "Farm supplies").Categories[0].Sections[0].Places, only => Assert.Null(only.More));
     }
 
     [Fact]
@@ -81,9 +94,9 @@ public sealed class TrackerTests : IDisposable
         Assert.Equal("Fall", tracker.OpenPage.Title);
         Assert.Equal(Category.Farming, tracker.OpenPage.OpenCategory?.Category);
 
-        // Mining and Other have no farming, but going back to a season still remembers it.
-        PageOf(tracker, "Other").IsOpen = true;
-        PageOf(tracker, "Other").Categories[0].IsOpen = true;
+        // Mining and Farm supplies have no farming, but going back to a season still remembers it.
+        PageOf(tracker, "Farm supplies").IsOpen = true;
+        PageOf(tracker, "Farm supplies").Categories[0].IsOpen = true;
         PageOf(tracker, "Mining").IsOpen = true;
         Assert.Equal(Category.Mining, tracker.OpenPage.OpenCategory?.Category);
         PageOf(tracker, "Spring").IsOpen = true;
@@ -290,9 +303,9 @@ public sealed class TrackerTests : IDisposable
         var market = At("Night Market", Season.Winter, 15, 17);
         var tracker = Open(
             Item("Blobfish", Category.Fishing, [Season.Winter], new Need { Place = "Fishing collection" }) with { Festival = market },
-            Item("Rarecrow #3", Category.Other, [], rarecrow),
-            Item("Rarecrow #4", Category.Festivals, [Season.Winter], rarecrow) with { Festival = At("Festival of Ice", Season.Winter, 8) },
-            Item("Rarecrow #1", Category.Festivals, [Season.Fall], rarecrow) with { Festival = At("Fair", Season.Fall, 16) });
+            Item("Rarecrow #3", Category.Rarecrows, [], rarecrow),
+            Item("Rarecrow #4", Category.Rarecrows, [Season.Winter], rarecrow) with { Festival = At("Festival of Ice", Season.Winter, 8) },
+            Item("Rarecrow #1", Category.Rarecrows, [Season.Fall], rarecrow) with { Festival = At("Fair", Season.Fall, 16) });
 
         Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "Night Market, Winter 15 to 17"],
             PageOf(tracker, "Festivals").Categories[0].Sections[0].Places.Select(place => place.Title));
@@ -302,9 +315,10 @@ public sealed class TrackerTests : IDisposable
         Assert.Equal(["Seasonal"], winter.Categories[1].Sections.Select(section => section.Title));
         Assert.Equal(2, winter.Total);
 
-        // The rarecrow that isn't from a festival still leads to all of them.
-        var other = PageOf(tracker, "Other").Categories[0].Sections[0].Places[0];
-        Assert.Equal(("Rarecrows", 1, 3), (other.Title, other.Total, other.More!.WholeCount));
+        // The rarecrows are together on their own page, wherever they come from.
+        var rarecrows = PageOf(tracker, "Rarecrows").Categories[0].Sections[0].Places[0];
+        Assert.Equal([("Fair", "Fall 16"), ("Festival of Ice", "Winter 8"), ("Any time", "no festival needed")],
+            rarecrows.Parts.Select(part => (part.Title, part.Caption)));
 
         winter.Categories[0].Goals[0].IsDone = true;
         Assert.Equal(1, PageOf(tracker, "Festivals").Done);
@@ -312,7 +326,7 @@ public sealed class TrackerTests : IDisposable
 
         var all = tracker.ShowBundle("Rarecrows", "");
         Assert.Equal("Rarecrows", all.Whole.Title);
-        Assert.Equal(["every season", "Fair, Fall 16", "Festival of Ice, Winter 8"], all.Spots.Select(spot => spot.Caption));
+        Assert.Equal(["Fair, Fall 16", "Festival of Ice, Winter 8", "every season"], all.Spots.Select(spot => spot.Caption));
     }
 
     [Fact]

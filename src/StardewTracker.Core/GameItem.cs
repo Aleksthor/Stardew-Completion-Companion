@@ -8,7 +8,7 @@ public enum Season { Spring, Summer, Fall, Winter }
 /// What kind of thing an item is, in the order the tabs are shown. The first three are tabs inside each season.
 /// Festivals are both a tab there and a page. The rest are the same all year and have pages of their own.
 /// </summary>
-public enum Category { Fishing, Farming, Foraging, Mining, Artifacts, Animals, ArtisanGoods, Other, Festivals, Cooking }
+public enum Category { Fishing, Farming, Foraging, Mining, Artifacts, Animals, ArtisanGoods, FarmSupplies, Festivals, Rarecrows, Cooking }
 
 /// <summary>Something you can get in the game. All of it comes from Data/items.json.</summary>
 public sealed record GameItem

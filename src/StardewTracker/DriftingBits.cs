@@ -102,6 +102,7 @@ public sealed class DriftingBits : FrameworkElement
         "Summer" => new Look(Dot, 30, Fall: 0.4, Wind: 0.8, Sway: 18, Colors("#FFF6C8", "#FFFFFF", "#FFE27A")),
         "Fall" => new Look(Leaf, 26, Fall: 1.8, Wind: 1.1, Sway: 20, Colors("#F4814E", "#FFBE74", "#C9583F")),
         "Winter" => new Look(Flake, 60, Fall: 1.6, Wind: 0.3, Sway: 10, Colors("#FFFFFF", "#FFFFFF", "#E3EBFF")),
+        "Rarecrows" => new Look(Dot, 30, Fall: 0.4, Wind: 0.8, Sway: 18, Colors("#FFF6C8", "#FFFFFF", "#FFE27A")),
         "Festivals" => new Look(Dot, 44, Fall: 1.1, Wind: 0.5, Sway: 16, Colors("#FF9DC0", "#FFE27A", "#BDE3FF", "#CDB8F5")),
         "Mining" => new Look(Dot, 40, Fall: 0, Wind: 0, Sway: 4, Colors("#FFD3E6", "#D2F1FF", "#E3D3FF")),
         "Artifacts" => new Look(Dot, 30, Fall: 0, Wind: 0, Sway: 4, Colors("#FFFFFF", "#FFF0D0")),
