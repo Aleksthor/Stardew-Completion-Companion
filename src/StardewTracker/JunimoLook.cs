@@ -51,7 +51,7 @@ public sealed record JunimoLook(ImageSource[] Standing, ImageSource[] Walking)
                     Frames(tinted, GameWalking, GameWalkingCount, perRow)));
             }
 
-            return looks[0].Standing.Concat(looks[0].Walking).Any(IsEmpty) ? null : looks;
+            return looks[0].Standing.Concat(looks[0].Walking).Cast<BitmapSource>().Any(IsEmpty) ? null : looks;
         }
         catch (Exception error) when (error is IOException or InvalidDataException
             or UnauthorizedAccessException or ArgumentException)
@@ -87,7 +87,7 @@ public sealed record JunimoLook(ImageSource[] Standing, ImageSource[] Walking)
         }),
     ];
 
-    private static BitmapSource Tint(BitmapSource sheet, Color color)
+    internal static BitmapSource Tint(BitmapSource sheet, Color color)
     {
         var stride = sheet.PixelWidth * 4;
         var pixels = new byte[stride * sheet.PixelHeight];
@@ -102,10 +102,11 @@ public sealed record JunimoLook(ImageSource[] Standing, ImageSource[] Walking)
         return BitmapSource.Create(sheet.PixelWidth, sheet.PixelHeight, 96, 96, PixelFormats.Pbgra32, null, pixels, stride);
     }
 
-    private static bool IsEmpty(ImageSource frame)
+    internal static bool IsEmpty(BitmapSource picture)
     {
-        var pixels = new byte[Size * Size * 4];
-        ((BitmapSource)frame).CopyPixels(pixels, Size * 4, 0);
+        var stride = picture.PixelWidth * 4;
+        var pixels = new byte[stride * picture.PixelHeight];
+        picture.CopyPixels(pixels, stride, 0);
         return pixels.All(value => value == 0);
     }
 }

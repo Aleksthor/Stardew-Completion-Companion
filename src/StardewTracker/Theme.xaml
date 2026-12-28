@@ -125,9 +125,9 @@
 
     <!-- The clickable box for one item. Green when done, pale green when its bundle no longer needs it. -->
     <Style x:Key="ItemBox" TargetType="ToggleButton">
-        <!-- Boxes in the same row stretch to the tallest one. -->
+        <!-- Every box is the same size: two lines for the place, one for what is special, and the counter. -->
         <Setter Property="Width" Value="254" />
-        <Setter Property="MinHeight" Value="84" />
+        <Setter Property="Height" Value="128" />
         <Setter Property="Margin" Value="0,0,8,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
