@@ -97,3 +97,10 @@ non-infringement.
 ```
 
 Stardew Valley and its art belong to ConcernedApe. This app doesn't include any of the game's art: it reads the item icons from the player's own copy of the game.
+
+## Fonts
+
+- [Nunito](https://github.com/googlefonts/nunito), under the SIL Open Font License 1.1: [license](src/StardewTracker/Assets/Fonts/Nunito-OFL.txt)
+- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), under the SIL Open Font License 1.1: [license](src/StardewTracker/Assets/Fonts/PixelifySans-OFL.txt)
+
+In the built app, both licenses are in the `licenses` folder.

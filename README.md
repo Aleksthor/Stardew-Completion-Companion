@@ -16,6 +16,12 @@ You can keep several saves, one for each farm, and switch between them at the to
 
 Some bundles take any few items, such as 5 of 9. Once you have ticked enough, the rest fade out and count as done.
 
+## Scenery and Junimos
+
+The season tabs show a farm built from the buildings, trees, crops and animals in your own copy of the game. Without the game, and on the Mining and Artifacts tabs, you see a scene painted for this app. To use a picture of your own, such as a screenshot of your farm, press **Scenery**. It opens in the folder where the game keeps the screenshots you take from its options menu. The app keeps a copy in `%AppData%\StardewTracker\scenery`.
+
+The Junimos at the bottom hop when you finish something, or when you click them. They come from your own copy of the game, like the item icons. Without it, little sprouts drawn for this app take their place. Everything holds still while you use another window, or if animation effects are turned off in Windows.
+
 ## Item icons
 
 The icons are read from your own copy of Stardew Valley, so the app doesn't include any of the game's art. It looks for the Steam and GOG versions by itself. If it can't find the game, use **Choose game folder**. Items without an icon show their first letter, including the few that Stardew 1.6 added, whose pictures are in a different file.

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Microsoft.Win32;
 using StardewTracker.Core;
 
@@ -24,6 +25,55 @@ public partial class MainWindow : Window
         DataContext = null;
         DataContext = _model;
         IconsBar.Visibility = ItemIcons.AreLoaded ? Visibility.Collapsed : Visibility.Visible;
+        Junimos.Show(JunimoLook.LoadAll());
+    }
+
+    private void OnSceneryMenu(object sender, RoutedEventArgs e)
+    {
+        PaintedSceneItem.IsEnabled = Scenery.HasOwnPicture(_model.Tracker.OpenPage.Title);
+        SceneryMenu.PlacementTarget = (UIElement)sender;
+        SceneryMenu.IsOpen = true;
+    }
+
+    private void OnPictureForThisTab(object sender, RoutedEventArgs e) => PickPicture([_model.Tracker.OpenPage]);
+
+    private void OnPictureForEveryTab(object sender, RoutedEventArgs e) => PickPicture(_model.Tracker.Pages);
+
+    private void OnPaintedScene(object sender, RoutedEventArgs e) =>
+        TryChangeScenery(() => Scenery.UsePaintedScene(_model.Tracker.OpenPage.Title));
+
+    private void PickPicture(IReadOnlyList<Core.Page> pages)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a picture, such as a screenshot from the game",
+            Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files|*.*",
+        };
+        if (Directory.Exists(Scenery.GameScreenshots))
+            dialog.InitialDirectory = Scenery.GameScreenshots;
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        TryChangeScenery(() =>
+        {
+            foreach (var page in pages)
+                Scenery.UseOwnPicture(page.Title, dialog.FileName);
+        });
+    }
+
+    private void TryChangeScenery(Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (Exception error) when (Scenery.IsPictureError(error))
+        {
+            MessageBox.Show(this, $"That picture couldn't be used: {error.Message}", Title, MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+
+        BindingOperations.GetBindingExpression(Scene, Image.SourceProperty)?.UpdateTarget();
     }
 
     private void OnPickGameFolder(object sender, RoutedEventArgs e)
@@ -33,9 +83,14 @@ public partial class MainWindow : Window
             return;
 
         if (ItemIcons.UseFolder(dialog.FolderName))
+        {
+            Scenery.Reload();
             ShowModel();
+        }
         else
+        {
             IconsText.Text = @"There are no readable icons in that folder. Pick the one that has Content\Maps inside it.";
+        }
     }
 
     private void OnNewSave(object sender, RoutedEventArgs e)

@@ -158,6 +158,7 @@ public sealed class Tracker : INotifyPropertyChanged
         else
             _save.Counts.Remove(goal.Id);
 
+        Notify(nameof(Done));
         Notify(nameof(Progress));
 
         try
