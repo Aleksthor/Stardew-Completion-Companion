@@ -42,7 +42,7 @@
                     <DockPanel Grid.Column="1" LastChildFill="False">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Name}" FontSize="15" FontWeight="ExtraBold"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
+                        <TextBlock x:Name="WhereText" DockPanel.Dock="Top" Text="{Binding Item.Where}" FontSize="12.5"
                                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" />
                         <StackPanel x:Name="FishRow" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4,0,0">
                             <Border x:Name="WeatherChip" CornerRadius="9" Padding="8,1" Margin="0,0,6,0"
@@ -66,6 +66,13 @@
                 </Grid>
             </ToggleButton>
             <DataTemplate.Triggers>
+                <!-- What doesn't fit in the box is still in its tooltip. -->
+                <DataTrigger Binding="{Binding HasNoteAndCounter, Mode=OneWay}" Value="True">
+                    <Setter TargetName="WhereText" Property="MaxHeight" Value="18" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasRoomForNote, Mode=OneWay}" Value="False">
+                    <Setter TargetName="RequirementText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
                 <Trigger SourceName="Icon" Property="Source" Value="{x:Null}">
                     <Setter TargetName="Letter" Property="Visibility" Value="Visible" />
                 </Trigger>
@@ -87,14 +94,15 @@
         <!-- One bundle, with its boxes under it. -->
         <DataTemplate DataType="{x:Type core:PartGroup}">
             <!-- The soft card around a bundle shows which boxes belong together when bundles share a row. -->
-            <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="10,8,2,2">
+            <Border x:Name="Part" Background="#8CFFFFFF" CornerRadius="22" Padding="5,8,0,0">
                 <DockPanel>
-                    <StackPanel x:Name="PartHeading" DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,8,6">
+                    <StackPanel x:Name="PartHeading" DockPanel.Dock="Top" Orientation="Horizontal" Margin="9,0,8,6">
                         <TextBlock x:Name="PartTitle" Text="{Binding Title}" FontSize="15" FontWeight="ExtraBold" />
                         <TextBlock x:Name="PartProgress" Text="{Binding WholeProgress, Mode=OneWay}" Margin="8,0,0,0" FontSize="12.5"
                                    VerticalAlignment="Center" Foreground="{StaticResource QuietBrush}" />
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Goals}" Focusable="False">
+                    <!-- The last box in a row has a wide right margin, which hangs outside the card. -->
+                <ItemsControl Margin="0,0,-11,0" ItemsSource="{Binding Goals}" Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel />
@@ -107,7 +115,7 @@
                 <DataTrigger Binding="{Binding HasTitle, Mode=OneWay}" Value="False">
                     <Setter TargetName="PartHeading" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="Part" Property="Background" Value="Transparent" />
-                    <Setter TargetName="Part" Property="Padding" Value="0" />
+                    <Setter TargetName="Part" Property="Padding" Value="5,0,0,0" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsComplete, Mode=OneWay}" Value="True">
                     <Setter TargetName="PartTitle" Property="Foreground" Value="{StaticResource DoneTextBrush}" />

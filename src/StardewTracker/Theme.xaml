@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:StardewTracker">
 
     <FontFamily x:Key="BodyFont">/Assets/Fonts/#Nunito, Segoe UI</FontFamily>
     <FontFamily x:Key="TitleFont">/Assets/Fonts/#Pixelify Sans, Segoe UI</FontFamily>
@@ -125,10 +126,11 @@
 
     <!-- The clickable box for one item. Green when done, pale green when its bundle no longer needs it. -->
     <Style x:Key="ItemBox" TargetType="ToggleButton">
-        <!-- Every box is the same size: two lines for the place, one for what is special, and the counter. -->
-        <Setter Property="Width" Value="254" />
-        <Setter Property="Height" Value="128" />
-        <Setter Property="Margin" Value="0,0,8,8" />
+        <!-- Every box is the same size: two lines for the place, then what is special or a counter. -->
+        <!-- The width comes from the grid that lines the boxes up, and so does the space to the right. -->
+        <Setter Property="Width" Value="{Binding (local:PackedRowsPanel.BoxWidth), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Height" Value="110" />
+        <Setter Property="Margin" Value="0,0,16,8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
